@@ -44,10 +44,9 @@ begin
     return jsonb_build_object('ok',true,'data',coalesce((
       select jsonb_agg(jsonb_build_object(
         'user_id',s.user_id,'full_name',s.full_name,'role',s.role,
-        'active',s.active,'created_at',s.created_at,
-        'email',u.email
+        'active',s.active,'created_at',s.created_at
       ) order by s.created_at asc)
-      from public.staff_members s join auth.users u on u.id=s.user_id
+      from public.staff_members s
     ),'[]'::jsonb));
   end if;
 
@@ -113,3 +112,8 @@ as $$ select private.console_staff_manage(p_action,p_target_user_id,p_role,p_ful
 
 revoke all on function public.console_staff_manage(text,uuid,text,text) from public,anon,service_role;
 grant execute on function public.console_staff_manage(text,uuid,text,text) to authenticated;
+
+-- Match the least-privilege owner used by the existing Console request function.
+grant create on schema private to console_backend;
+alter function private.console_staff_manage(text,uuid,text,text) owner to console_backend;
+revoke create on schema private from console_backend;
