@@ -6,6 +6,8 @@ Internal staff application for Vimbre. React, TypeScript, Vite and Supabase, hos
 
 Staff sign in, authenticator setup/verification, mandatory server MFA checks, live-session validation, 30 minute idle expiry, six fixed roles, restricted navigation, collapsible sidebar, independent mobile menu, Today signup counts, Companies, People, searchable paginated lists and append-only activity history. No customer record content is read or returned.
 
+Stage One now also has initial support-ticket, private-note, message-draft and billing-snapshot workflows. These are not end-to-end integrations yet: customer Help intake, reply notifications, staff invitations and Stripe webhook sync remain unconnected. Billing records are empty until Stripe sync is configured; do not treat empty records as zero revenue. See [docs/architecture.md](docs/architecture.md) for the security boundary and known dependencies.
+
 The original brief is in [docs/build-brief.md](docs/build-brief.md). Read [docs/architecture.md](docs/architecture.md) before making changes. AGENTS.md contains the client's copy and design rules.
 
 ## Local use
