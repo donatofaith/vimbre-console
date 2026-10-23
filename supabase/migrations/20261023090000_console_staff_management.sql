@@ -100,7 +100,7 @@ begin
 end $$;
 
 revoke all on function private.console_staff_manage(text,uuid,text,text) from public,anon,authenticated,service_role;
-grant execute on function private.console_staff_manage(text,uuid,text,text) to console_backend;
+grant execute on function private.console_staff_manage(text,uuid,text,text) to console_backend,authenticated;
 
 create or replace function public.console_staff_manage(
   p_action text,
