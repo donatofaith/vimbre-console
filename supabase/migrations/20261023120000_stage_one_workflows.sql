@@ -152,7 +152,7 @@ begin
   insert into public.staff_activity_log(staff_user_id,action,outcome) values(uid,'support_note','allowed');
   result:=jsonb_build_object('saved',true);
  elsif p_action='messages_list' then
-  if staff.role not in ('owner','growth','customer_success','support') then return jsonb_build_object('ok',false,'code','access_denied'); end if;
+  if staff.role not in ('owner','growth','customer_success') then return jsonb_build_object('ok',false,'code','access_denied'); end if;
   select coalesce(jsonb_agg(to_jsonb(x) order by x.created_at desc),'[]'::jsonb) into result from (select id,title,body,message_type,audience,status,created_at,updated_at,scheduled_at,sent_at from public.console_broadcasts where (staff.role='owner' or status='draft') order by created_at desc limit 200) x;
  elsif p_action='messages_save' then
   if staff.role not in ('owner','growth','customer_success') then return jsonb_build_object('ok',false,'code','access_denied'); end if;
