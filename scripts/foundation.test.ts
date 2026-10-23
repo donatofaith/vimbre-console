@@ -21,7 +21,7 @@ describe('Console boundary',()=>{
   expect(readFileSync('supabase/functions/console-api/index.ts','utf8')).not.toMatch(/SERVICE_ROLE|\.from\(/)
  })
  it('offers direct task labels and proper dates',()=>{
-  expect(pages.map(p=>p.label)).toEqual(['Today','Companies','People','Staff management','Activity log','Capture channels'])
+  expect(pages.map(p=>p.label)).toEqual(['Today','Companies','People','Billing','Support','Messages to users','Staff management','Activity log','Capture channels'])
   expect(Object.keys(roleNames)).toHaveLength(6)
   expect(date('2026-10-20T00:00:00Z')).toBe('20 Oct 2026')
   expect(date(null)).toBe('Not recorded')
