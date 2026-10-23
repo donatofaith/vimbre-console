@@ -1,7 +1,7 @@
 import { createRoot } from 'react-dom/client'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
-import { BrowserRouter, Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
+import { BrowserRouter, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import '@fontsource-variable/plus-jakarta-sans'
 import '@fontsource-variable/geist'
 import { configured, message, request, supabase } from './api'
