@@ -1,4 +1,5 @@
-import {useEffect,useState} from 'react'\nimport type {FormEvent} from 'react'
+import {useEffect,useState} from 'react'
+import type {FormEvent} from 'react'
 import {supabase,message} from './api'
 import './stage-one.css'
 type Ticket={id:string;ticket_number:number;company_name:string;customer_name:string;customer_email:string;subject:string;category:string;priority:string;status:string;assigned_staff:string|null;created_at:string;updated_at:string;first_reply_at:string|null}
