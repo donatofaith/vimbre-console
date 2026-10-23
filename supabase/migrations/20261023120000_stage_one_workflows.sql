@@ -113,12 +113,12 @@ begin
  if jsonb_typeof(p_payload) is distinct from 'object' then return jsonb_build_object('ok',false,'code','invalid_input'); end if;
  if p_action='support_list' then
   if staff.role not in ('owner','support','customer_success','engineering') then return jsonb_build_object('ok',false,'code','access_denied'); end if;
-  select coalesce(jsonb_agg(to_jsonb(x) order by x.created_at desc),'[]'::jsonb) into result from (select id,ticket_number,company_name,customer_name,customer_email,subject,category,priority,status,assigned_staff,created_at,updated_at,first_reply_at from public.console_support_tickets order by case priority when 'urgent' then 0 when 'high' then 1 when 'normal' then 2 else 3 end,created_at limit 200) x;
+  select coalesce(jsonb_agg(to_jsonb(x) order by x.created_at desc),'[]'::jsonb) into result from (select id,ticket_number,company_name,customer_name,customer_email,subject,category,priority,status,assigned_staff,created_at,updated_at,first_reply_at from public.console_support_tickets where (staff.role<>'engineering' or category='bug') order by case priority when 'urgent' then 0 when 'high' then 1 when 'normal' then 2 else 3 end,created_at limit 200) x;
  elsif p_action='support_detail' then
   if staff.role not in ('owner','support','customer_success','engineering') then return jsonb_build_object('ok',false,'code','access_denied'); end if;
   begin target:=(p_payload->>'ticket_id')::uuid; exception when others then target:=null; end;
   if target is null then return jsonb_build_object('ok',false,'code','invalid_input'); end if;
-  select * into ticket from public.console_support_tickets where id=target;
+  select * into ticket from public.console_support_tickets where id=target and (staff.role<>'engineering' or category='bug');
   if not found then return jsonb_build_object('ok',false,'code','not_found'); end if;
   select jsonb_build_object('ticket',to_jsonb(ticket),'messages',coalesce((select jsonb_agg(to_jsonb(m) order by m.created_at) from public.console_ticket_messages m where m.ticket_id=target),'[]'::jsonb),'notes',case when staff.role in ('owner','support') then coalesce((select jsonb_agg(to_jsonb(n) order by n.created_at) from public.console_ticket_notes n where n.ticket_id=target),'[]'::jsonb) else '[]'::jsonb end) into result;
  elsif p_action='support_update' then
@@ -163,7 +163,7 @@ begin
   insert into public.staff_activity_log(staff_user_id,action,outcome) values(uid,'message_draft_save','allowed');
  elsif p_action='billing_list' then
   if staff.role not in ('owner','finance','support','customer_success') then return jsonb_build_object('ok',false,'code','access_denied'); end if;
-  select jsonb_build_object('subscriptions',coalesce((select jsonb_agg(to_jsonb(s) order by s.updated_at desc) from (select id,company_name,plan_name,amount_minor,currency,billing_interval,status,current_period_end,trial_end,cancel_at_period_end,failed_payment_count,cancellation_reason,updated_at from public.console_billing_subscriptions order by updated_at desc limit 500) s),'[]'::jsonb),'invoices',coalesce((select jsonb_agg(to_jsonb(i) order by i.stripe_updated_at desc nulls last) from (select id,subscription_id,company_name,amount_due_minor,amount_paid_minor,currency,status,due_at,paid_at,hosted_invoice_url from public.console_billing_invoices order by stripe_updated_at desc nulls last limit 500) i),'[]'::jsonb));
+  if staff.role in ('support','customer_success') then\n   select jsonb_build_object('subscriptions',coalesce((select jsonb_agg(to_jsonb(s) order by s.updated_at desc) from (select id,company_name,plan_name,status,current_period_end,trial_end from public.console_billing_subscriptions order by updated_at desc limit 500) s),'[]'::jsonb),'invoices','[]'::jsonb) into result;\n  else\n   select jsonb_build_object('subscriptions',coalesce((select jsonb_agg(to_jsonb(s) order by s.updated_at desc) from (select id,company_name,plan_name,amount_minor,currency,billing_interval,status,current_period_end,trial_end,cancel_at_period_end,failed_payment_count,cancellation_reason,updated_at from public.console_billing_subscriptions order by updated_at desc limit 500) s),'[]'::jsonb),'invoices',coalesce((select jsonb_agg(to_jsonb(i) order by i.stripe_updated_at desc nulls last) from (select id,subscription_id,company_name,amount_due_minor,amount_paid_minor,currency,status,due_at,paid_at,hosted_invoice_url from public.console_billing_invoices order by stripe_updated_at desc nulls last limit 500) i),'[]'::jsonb)) into result;\n  end if;
  else return jsonb_build_object('ok',false,'code','not_available');
  end if;
  insert into public.staff_activity_log(staff_user_id,action,outcome) values(uid,left(p_action,80),'allowed');
