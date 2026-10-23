@@ -9,7 +9,7 @@
     "lint": "oxlint",
     "test": "vitest run",
     "check": "npm run lint && npm run test && npm run typecheck:edge && npm run build",
-    "test:browser": "node scripts/check-browser.cjs",
+    "test:browser": "node scripts/check-browser.cjs && node scripts/check-recovery-browser.cjs",
     "typecheck:edge": "tsc -p scripts/tsconfig.edge.json"
   },
   "dependencies": {

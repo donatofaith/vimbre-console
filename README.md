@@ -18,6 +18,10 @@ Use Node 24. Run `npm ci`, copy `.env.example` to `.env.local`, set the Supabase
 - `npm run test:browser`: intercepted Auth/API fixtures; no real staff, emails or customer records. Run in GitHub Actions.
 - `supabase/tests/foundation.sql`: rollback-only live policy/session/role/audit tests. No paid API calls or email.
 
+## Password recovery and admin domain
+
+See [access-and-domain.md](docs/access-and-domain.md) for password recovery, mandatory authenticator checks and the exact Vercel, Cloudflare and Supabase URL setup. The Console shares the Vimbre account password but requires separate staff membership.
+
 ## First Owner
 
 No real staff membership is seeded. The operator must explicitly identify the initial Owner's verified Auth account. Customer workspace HR Admin/Super admin is not a Console role. Never infer staff access from email domain, metadata or a customer role. See docs/architecture.md for controlled bootstrap and deployment.

@@ -2,7 +2,7 @@ import { createClient } from '@supabase/supabase-js'
 const url = import.meta.env.VITE_SUPABASE_URL
 const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY
 export const configured = Boolean(url && key)
-export const supabase = createClient(url || 'https://unconfigured.supabase.co', key || 'unconfigured', { auth: { storageKey:'vimbre-console-session',persistSession:true,autoRefreshToken:true,detectSessionInUrl:false } })
+export const supabase = createClient(url || 'https://unconfigured.supabase.co', key || 'unconfigured', { auth: { storageKey:'vimbre-console-session',persistSession:true,autoRefreshToken:true,detectSessionInUrl:false,flowType:'pkce' } })
 export type Staff = {name:string;role:string;permissions:Record<string,string>}
 export type Reply = {ok:true;data:unknown}|{ok:false;code:string}
 export async function request(page:string,search='',pageNumber=0):Promise<Reply>{
