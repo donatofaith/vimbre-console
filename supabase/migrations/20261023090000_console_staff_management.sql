@@ -1,4 +1,7 @@
 -- Stage One / Staff Management.
+-- Grant the backend role the narrow table capability needed for controlled updates.
+grant update on public.staff_members to console_backend;
+create policy console_staff_update on public.staff_members for update to console_backend using(true) with check(true);
 -- Staff rows remain separate from Vimbre customer profiles.
 -- No Auth users are created, deleted, or promoted by this migration.
 
