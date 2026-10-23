@@ -98,7 +98,7 @@ grant usage,select on sequence public.console_support_tickets_ticket_number_seq 
 create or replace function private.console_stage_one(p_action text,p_payload jsonb default '{}'::jsonb)
 returns jsonb language plpgsql security definer set search_path='' as $$
 declare
- ident jsonb:=private.console_identity(); uid uuid; staff public.staff_members; target uuid; ticket public.console_support_tickets; result jsonb; role_access text; body_text text;
+ ident jsonb:=private.console_identity(); uid uuid; staff public.staff_members; target uuid; ticket public.console_support_tickets; result jsonb; body_text text;
 begin
  uid:=nullif(ident->>'user_id','')::uuid;
  if uid is null or not coalesce((ident->>'confirmed')::boolean,false) then return jsonb_build_object('ok',false,'code','sign_in'); end if;
