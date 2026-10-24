@@ -11,6 +11,7 @@ import './style.css'
 import {CaptureChannels} from './CaptureChannels'
 import {StaffManagement} from './StaffManagement'
 import {SupportPage,MessagesPage,BillingPage} from './StageOnePages'
+import {StageTwoPage} from './StageTwoPages'
 
 function Logo({compact=false}:{compact?:boolean}){return <span className="brand"><img src={compact?'/vimbre-mark-colour.svg':'/vimbre-lockup-compact-colour.svg'} alt="Vimbre" width="112" height="35"/><span>Console</span></span>}
 function Icon({kind}:{kind:string}){const paths:Record<string,string>={home:'M3 10 12 3l9 7v11H3zM9 21v-7h6v7',building:'M5 21V3h14v18M9 7h1m4 0h1M9 11h1m4 0h1M9 15h1m4 0h1',people:'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M2 21v-2a7 7 0 0 1 14 0v2M17 5a3 3 0 0 1 0 6M19 15a5 5 0 0 1 3 5',activity:'M4 3h16v18H4zM8 8h8M8 12h8M8 16h5'};return <svg viewBox="0 0 24 24" aria-hidden="true"><path d={paths[kind]||paths.home}/></svg>}
