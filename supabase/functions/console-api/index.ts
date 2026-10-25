@@ -24,3 +24,4 @@ Deno.serve(async req=>{
   return reply(data.ok?200:data.code==='rate_limited'?429:403,data)
  }catch{return reply(503,{ok:false,code:'unavailable'})}
 })
+

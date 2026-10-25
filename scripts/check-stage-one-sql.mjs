@@ -1,7 +1,7 @@
 import {PGlite} from '@electric-sql/pglite'
 import fs from 'node:fs'
 const db=new PGlite()
-await db.exec(`create role anon;create role authenticated;create role service_role;create schema auth;create schema private;
+await db.exec(`create schema cron;create table cron.job(jobname text,active boolean);insert into cron.job values('vimbre-console-broadcasts',true);create role anon;create role authenticated;create role service_role;create schema auth;create schema private;
 create function auth.jwt() returns jsonb language sql stable as $$select coalesce(nullif(current_setting('request.jwt.claims',true),''),'{}')::jsonb$$;
 create function auth.uid() returns uuid language sql stable as $$select nullif(auth.jwt()->>'sub','')::uuid$$;
 create table auth.users(id uuid primary key,email text,email_confirmed_at timestamptz,banned_until timestamptz,raw_user_meta_data jsonb,last_sign_in_at timestamptz);
@@ -30,7 +30,7 @@ console.log('1000 recipients, batched delivery, duplicate send prevention, perso
 await db.exec(`select set_config('request.jwt.claims','{"sub":"${u}","aal":"aal2","session_id":"${sid}"}',false)`)
 const scheduled=crypto.randomUUID();await rpc('save',{...draft,id:scheduled});const c=(await rpc('preview',{id:scheduled})).data;await rpc('send',{id:scheduled,...c,scheduled_at:new Date(Date.now()+3600000).toISOString()});await db.exec('select private.console_deliver_broadcasts()');assert((await db.query('select count(*)::int n from private.console_user_notifications where source_id=$1',[scheduled])).rows[0].n===0,'Future send must wait');
 const person=(await db.query("select id from public.profiles limit 1")).rows[0].id,ticket=crypto.randomUUID(),request=crypto.randomUUID();await db.query("insert into public.console_support_tickets(id,company_id,customer_user_id,customer_name,customer_email,subject)values($1,$2,$3,'Person','person@example.invalid','Fixture support')",[ticket,co,person]);
-async function support(action,payload){await db.exec('set role authenticated');try{return(await db.query('select public.console_stage_one($1,$2) result',[action,payload])).rows[0].result}finally{await db.exec('reset role')}}
+async function support(action,payload){await db.exec('set role authenticated');try{return(await db.query('select public.console_support_actions($1,$2) result',[action,payload])).rows[0].result}finally{await db.exec('reset role')}}
 r=await support('support_reply',{ticket_id:ticket,body:'Fixture reply',request_id:request});assert(r.ok,'Support reply '+JSON.stringify(r));r=await support('support_reply',{ticket_id:ticket,body:'Fixture reply',request_id:request});assert(r.ok,'Reply retry');assert((await db.query('select count(*)::int n from public.console_ticket_messages where ticket_id=$1',[ticket])).rows[0].n===1,'Reply idempotency');assert((await db.query('select count(*)::int n from private.console_mail_queue where ticket_id=$1',[ticket])).rows[0].n===1,'Mail outbox once');
 await db.exec(`update public.staff_members set role='finance' where user_id='${u}'`);r=await support('support_detail',{ticket_id:ticket});assert(r.code==='access_denied','Finance ticket denial');
 console.log('Scheduled delivery waits, Support retry creates one reply and one email job, and Finance cannot read tickets.')

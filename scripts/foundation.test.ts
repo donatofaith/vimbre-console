@@ -27,3 +27,4 @@ describe('Console boundary',()=>{
   expect(date(null)).toBe('Not recorded')
  })
 })
+

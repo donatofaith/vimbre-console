@@ -14,3 +14,4 @@ Read docs/build-brief.md, docs/architecture.md and PROJECT_NOTES.md before chang
 - Respect reduced motion, visible focus, semantic headings, keyboard controls and at least 44px touch targets. Heading letter spacing no tighter than -0.01em; smaller text uses 0.
 - Stage 1 first, then Stage 2, then Stage 3. Record blocked external dependencies in docs, not implementation commentary in the product.
 - Scope privilege changes, sends and destructive actions carefully. No outbound message unless explicitly authorized. Never commit secrets.
+

@@ -7,3 +7,4 @@ Initial delivery is the secure access and account-view foundation. It implements
 No Owner or staff account is guessed/seeded. No real email is sent and no customer content is loaded. Auth bootstrap fixtures, factors and sessions exist only inside rolled-back SQL tests. Stripe, support and broadcast delivery are subsequent Stage 1 work. Do not claim those pages or metrics are completed. Do not use the customer's company role as Console membership. A dedicated invitation registration path is still required before inviting new staff.
 
 Supabase hosted migration version 20261022060908. The metadata helpers are private and explicitly project allowed fields; console_backend cannot read customer content. Existing Vimbre customer tables and permissions are not altered. Future customer product changes continue in the separate vimbre repository.
+

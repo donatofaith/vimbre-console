@@ -47,8 +47,10 @@ declare gate jsonb;u uuid:=auth.uid();s public.staff_members;b public.console_br
 begin
  gate:=private.console_request('self','',0);if not coalesce((gate->>'ok')::boolean,false) then return gate;end if;
  select * into s from public.staff_members where user_id=u and active;
- if p_action not in ('list','save','preview','test','send','cancel') or s.role not in ('owner','growth','customer_success','support') then
+ if p_action not in ('list','save','preview','test','send','cancel','readiness') or s.role not in ('owner','growth','customer_success','support') then
  insert into public.staff_activity_log(staff_user_id,action,outcome)values(u,'message_denied','denied');return jsonb_build_object('ok',false,'code','access_denied');end if;
+ if p_action='readiness' then return jsonb_build_object('ok',true,'data',jsonb_build_object('enabled',exists(select 1 from cron.job where jobname='vimbre-console-broadcasts' and active)));end if;
+ if p_action='send' and not exists(select 1 from cron.job where jobname='vimbre-console-broadcasts' and active) then return jsonb_build_object('ok',false,'code','delivery_paused');end if;
  if p_action='list' then
  select coalesce(jsonb_agg(to_jsonb(x) order by created_at desc),'[]') into result from(select b.*,(select count(*) from private.console_broadcast_recipients r where r.broadcast_id=b.id and r.delivered_at is not null) delivered,(select count(*) from private.console_user_notifications n where n.kind='broadcast' and n.source_id=b.id and n.read_at is not null) opened from public.console_broadcasts b where s.role='owner' or b.created_by=u order by created_at desc limit 100)x;
  return jsonb_build_object('ok',true,'data',result);end if;

@@ -39,3 +39,4 @@ Import donatofaith/vimbre-console into its own Vercel project. Build command npm
 This is the access and account-view foundation, not the complete Console. Support, broadcasts, billing, staff-management actions and every later-stage report remain unimplemented. No revenue/trial end/support timing/health values are invented. Trial AI allowances are not evidence of a paid subscription or a timed commercial free trial.
 
 Founder decisions: initial Owner and first staff; Stripe/GBP confirmation and credentials via secrets; commercial trial duration; first-response support target; onboarding/health definitions; approved marketing consent. Promotional announcements stay in app until consent exists. A real staff MFA/session smoke check follows explicit Owner provisioning. No real staff account or email is created for tests.
+

@@ -25,3 +25,4 @@ No real staff membership is seeded. The operator must explicitly identify the in
 ## Next delivery
 
 Finish Stage 1 staff invitations/management, support tickets and customer Help forms, in-app broadcasts and provider-backed billing. Then Stage 2 company health, finances, AI controls and daily email. Then Stage 3 investor reporting and sharing. Pending founder decisions are recorded in docs/architecture.md.
+

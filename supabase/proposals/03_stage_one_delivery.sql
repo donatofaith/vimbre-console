@@ -1,8 +1,4 @@
--- The original RPC remains invoker-secure. Every operation now passes the shared guard.
-alter function private.console_stage_one(text,jsonb) rename to console_stage_one_legacy;
-revoke all on function private.console_stage_one_legacy(text,jsonb) from public,anon,authenticated,service_role;
-grant execute on function private.console_stage_one_legacy(text,jsonb) to console_backend;
-create function private.console_stage_one(p_action text,p_payload jsonb default '{}') returns jsonb language plpgsql security definer set search_path='' as $$
+create function private.console_support_actions(p_action text,p_payload jsonb default '{}') returns jsonb language plpgsql security definer set search_path='' as $$
 declare gate jsonb;u uuid:=(private.console_identity()->>'user_id')::uuid;s public.staff_members;t public.console_support_tickets;r jsonb;target uuid;request uuid;mid uuid;tag text;old jsonb;
 begin
  gate:=private.console_request('self','',0);if not coalesce((gate->>'ok')::boolean,false) then return gate;end if;
@@ -23,7 +19,7 @@ begin
     if jsonb_typeof(p_payload->'tags')<>'array' or jsonb_array_length(p_payload->'tags')>10 or exists(select 1 from jsonb_array_elements_text(p_payload->'tags')v where length(v) not between 1 and 30) then return jsonb_build_object('ok',false,'code','invalid_input');end if;
     update public.console_support_tickets set tags=array(select distinct btrim(v) from jsonb_array_elements_text(p_payload->'tags')v),updated_at=now() where id=target;
    else
-    request:=(p_payload->>'request_id')::uuid;
+    request:=coalesce(nullif(p_payload->>'request_id','')::uuid,gen_random_uuid());
     if request is null or length(btrim(coalesce(p_payload->>'body',''))) not between 1 and 10000 then return jsonb_build_object('ok',false,'code','invalid_input');end if;
     select id into mid from public.console_ticket_messages where sender_staff=u and request_id=request;
     if mid is not null then return jsonb_build_object('ok',true,'data',jsonb_build_object('id',mid));end if;
@@ -35,17 +31,20 @@ begin
   insert into public.staff_activity_log(staff_user_id,action,outcome,target_type,target_id)values(u,p_action,'allowed','support',target);
   return jsonb_build_object('ok',true,'data',coalesce(r,'{}'));
  end if;
- r:=private.console_stage_one_legacy(p_action,p_payload);
+ r:=private.console_stage_one(p_action,p_payload);
  if p_action='support_detail' and coalesce((r->>'ok')::boolean,false) and s.role in ('owner','support') then r:=jsonb_set(r,'{data,delivery}',private.console_support_delivery((p_payload->>'ticket_id')::uuid));end if;
  if not coalesce((r->>'ok')::boolean,false) and r->>'code'='access_denied' then insert into public.staff_activity_log(staff_user_id,action,outcome)values(u,left(p_action,80),'denied');end if;
  return r;
 exception when invalid_text_representation then return jsonb_build_object('ok',false,'code','invalid_input');
 end $$;
 grant create on schema private to console_backend;
-alter function private.console_stage_one(text,jsonb) owner to console_backend;
+alter function private.console_support_actions(text,jsonb) owner to console_backend;
 revoke create on schema private from console_backend;
-revoke all on function private.console_stage_one(text,jsonb) from public,anon,service_role;
-grant execute on function private.console_stage_one(text,jsonb) to authenticated;
+revoke all on function private.console_support_actions(text,jsonb) from public,anon,service_role;
+grant execute on function private.console_support_actions(text,jsonb) to authenticated;
+create function public.console_support_actions(p_action text,p_payload jsonb default '{}') returns jsonb language sql security invoker set search_path='' as $$select private.console_support_actions(p_action,p_payload)$$;
+revoke all on function public.console_support_actions(text,jsonb) from public,anon,service_role;
+grant execute on function public.console_support_actions(text,jsonb) to authenticated;
 create function private.console_mail_service(p_action text,p_hash text,p_id uuid default null,p_lease uuid default null,p_status text default null) returns jsonb language plpgsql security definer set search_path='' as $$
 declare q private.console_mail_queue;r jsonb;
 begin
