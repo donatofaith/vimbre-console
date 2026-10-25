@@ -21,3 +21,7 @@ Support email and recurring in-app delivery were explicitly approved and activat
 ## Remaining external decisions
 
 Stripe account/provider confirmation and credentials, approved price IDs/seat limits and commercial trial duration. Support first-response target is still unset; the interface shows waiting time instead of claiming an SLA. Company-health definitions and daily digest remain Stage 2.
+
+## Verification checkpoint
+
+GitHub Actions 40218331451 passes all 11 unit tests, both isolated PostgreSQL suites, lint, Edge/application types, production build and all four browser suites. Hosted staff-account-controls.sql passed inside a rolled-back transaction with synthetic Auth/company/staff identities only. No actual user was invited, removed, suspended or reset. Unsigned staff-worker requests return 401; Stripe is unconfigured and returns 503. Security advisors show expected private-table RLS INFOs and the preexisting leaked-password-protection warning. Desktop account and mobile staff screenshots were inspected; staff name/email grouping was subsequently improved for phones.

@@ -22,3 +22,8 @@ Automatic review blocked an external Brevo delivery worker/tick and the recurrin
 Stage 1 is not complete: trusted staff invitations/registration and authenticator reset, company/person detail/account actions, and configured Stripe webhook/plan sync still remain. No pending founder billing/trial/response-time decision is assumed. Customer bell UI is separately reviewed in donatofaith/vimbre, draft/console-customer-notifications. Verify the production SHA and live assets before claiming this checkpoint is published.
 
 Additional hosted rollback checks verify paused send refusal, recipient-private Support notice reading and read receipts. Added a confirming-sender field to broadcasts so Owner-approved Growth drafts check the confirming Owner rather than the Growth author. This is covered in isolated SQL tests; delivery remains paused and no scheduler or email worker has been enabled.
+
+
+## Staff and account controls checkpoint
+
+See docs/stage-one-remaining-work.md for current behavior and Stripe setup requirements. Support delivery and scheduled in-app messages were explicitly approved, activated, and subsequently tested successfully by the user. Earlier pause entries above are historical. New database migrations add trusted 48-hour staff invitations, an atomic staff-only Auth registration branch, guarded account detail/private notes/suspension APIs, and a signed Stripe metadata projection. Existing customer signup behavior is preserved outside the trusted invitation branch. Full automated and hosted rollback checks pass. Stripe provider/price mapping and credentials are still external dependencies; do not claim live billing is connected.

@@ -1,0 +1,28 @@
+begin;
+do $$declare u uuid:=gen_random_uuid();c uuid:=gen_random_uuid();n uuid:=gen_random_uuid();f uuid:=gen_random_uuid();sid uuid:=gen_random_uuid();co uuid;r jsonb;h text:=repeat('c',64);before_companies bigint;
+begin
+ insert into auth.users(id,email,email_confirmed_at,raw_user_meta_data)values(u,u||'@example.invalid',now(),'{"company_name":"Account rollback fixture","full_name":"Fixture Owner"}'),(c,c||'@example.invalid',now(),'{"company_name":"Suspension rollback fixture","full_name":"Fixture Customer"}');
+ insert into auth.mfa_factors(id,user_id,factor_type,status,secret,created_at,updated_at)values(f,u,'totp','verified','fixture only',now(),now());
+ insert into auth.sessions(id,user_id,created_at,updated_at,factor_id,aal)values(sid,u,now(),now(),f,'aal2');
+ insert into public.staff_members(user_id,full_name,role)values(u,'Fixture Owner','owner');
+ perform set_config('request.jwt.claims',jsonb_build_object('sub',u,'aal','aal2','session_id',sid)::text,true);
+ r:=public.console_staff_access('invite',jsonb_build_object('email',n||'@example.invalid','full_name','Fixture Support','role','support','hash',h,'request_id',gen_random_uuid()));if not coalesce((r->>'ok')::boolean,false)then raise exception 'Invite failed %',r;end if;
+ select count(*)into before_companies from public.companies;
+ insert into auth.users(id,email,email_confirmed_at,raw_app_meta_data)values(n,n||'@example.invalid',now(),jsonb_build_object('console_invite_hash',h));
+ if not exists(select 1 from public.staff_members where user_id=n and role='support')or exists(select 1 from public.profiles where id=n)or(select count(*)from public.companies)<>before_companies then raise exception 'Staff registration must not create customer data';end if;
+ r:=public.console_staff_access('list');if not coalesce((r->>'ok')::boolean,false)then raise exception 'List failed %',r;end if;
+ if public.console_staff_access('change_role',jsonb_build_object('user_id',u,'role','support'))->>'code'<>'cannot_change_self'then raise exception 'Self role bypass';end if;
+ r:=public.console_staff_access('remove',jsonb_build_object('user_id',n));if not coalesce((r->>'ok')::boolean,false)then raise exception 'Removal failed %',r;end if;
+ if public.console_staff_manage('restore',n)->>'code'<>'not_found'then raise exception 'Legacy removal bypass';end if;
+ select company_id into co from public.profiles where id=c;
+ r:=public.console_account_actions('company',jsonb_build_object('id',co));if not coalesce((r->>'ok')::boolean,false)then raise exception 'Company detail failed %',r;end if;
+ r:=public.console_account_actions('add_note',jsonb_build_object('id',co,'body','Fixture staff note'));if not coalesce((r->>'ok')::boolean,false)then raise exception 'Note failed %',r;end if;
+ r:=public.console_account_actions('suspend',jsonb_build_object('id',co,'confirm_name','Suspension rollback fixture'));if not coalesce((r->>'ok')::boolean,false)or exists(select 1 from public.profiles where id=c and active)then raise exception 'Suspension failed %',r;end if;
+ begin update public.profiles set active=true where id=c;raise exception 'Suspension bypass';exception when insufficient_privilege then null;end;
+ r:=public.console_account_actions('reopen',jsonb_build_object('id',co,'confirm_name','Suspension rollback fixture'));if not coalesce((r->>'ok')::boolean,false)or not exists(select 1 from public.profiles where id=c and active)then raise exception 'Reopen failed %',r;end if;
+ update public.staff_members set role='growth'where user_id=u;
+ if public.console_account_actions('person',jsonb_build_object('id',c))->>'code'<>'access_denied'then raise exception 'People permission bypass';end if;
+ r:=public.console_account_actions('company',jsonb_build_object('id',co));if jsonb_array_length(r#>'{data,notes}')<>0 or r#>'{data,billing}'<>'null'::jsonb then raise exception 'Growth privacy bypass';end if;
+ if has_table_privilege('console_backend','public.actions','SELECT')or has_table_privilege('authenticated','private.console_company_notes','SELECT')or has_function_privilege('anon','public.console_staff_access(text,jsonb)','EXECUTE')or has_function_privilege('authenticated','public.console_staff_service(text,jsonb)','EXECUTE')then raise exception 'Unexpected privilege';end if;
+end $$;
+rollback;
