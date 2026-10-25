@@ -1,5 +1,7 @@
 # Stage 1 delivery checkpoint — 25 October 2026
 
+Historical delivery checkpoint. Support email and the in-app scheduler are now active; the user confirmed real Support delivery. Current staff/account work and Stripe configuration requirements are in [stage-one-remaining-work.md](stage-one-remaining-work.md).
+
 This increment combines password recovery from the earlier review branch with the current Console, adds guarded message drafting and delivery, Support saved replies/tags/idempotent replies, customer bell notifications, Today role projections and honest billing currency totals. It does not claim all Stage 1 work is finished.
 
 ## Validated behavior
