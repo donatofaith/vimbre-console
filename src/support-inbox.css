@@ -7,3 +7,5 @@
 .support-ticket-details{min-height:0;flex-shrink:1}@media(max-height:740px){.support-desk{min-height:360px;height:calc(100dvh - 220px)}}
 
 .details-open .support-ticket-details{flex:1;max-height:none}.details-open .support-message-stream,.details-open .support-composer,.details-open .support-readonly{display:none}
+
+.support-console .support-bubble{display:block;border-top:1px solid #e8edf3;padding:16px 18px;font-size:14px}.support-console .support-bubble.staff{border-color:#d9e6fb}.support-console .support-bubble-meta strong{color:#102a43}
