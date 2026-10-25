@@ -120,4 +120,3 @@ grant execute on function public.console_staff_manage(text,uuid,text,text) to au
 grant create on schema private to console_backend;
 alter function private.console_staff_manage(text,uuid,text,text) owner to console_backend;
 revoke create on schema private from console_backend;
-

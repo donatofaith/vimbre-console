@@ -106,4 +106,3 @@ revoke create on schema private from console_backend;
 create function public.console_request(p_page text,p_search text default '',p_page_number integer default 0)returns jsonb language sql security invoker set search_path='' as $$select private.console_request(p_page,p_search,p_page_number)$$;
 revoke all on function private.console_request(text,text,integer),public.console_request(text,text,integer)from public,anon,service_role;
 grant execute on function private.console_request(text,text,integer),public.console_request(text,text,integer)to authenticated;
-

@@ -355,4 +355,3 @@ Marketing consent. How people agree to promotional messages. Until decided, anno
 What counts as started. Confirm the five steps in section 5 and the health limits.
 
 Data protection. Customers' records are their data and Vimbre looks after them for them. Ask a data protection adviser to check the privacy policy, customer terms and staff access rules before selling to larger companies.
-

@@ -50,4 +50,3 @@ end $$;
 reset role;
 select 'Console roles, MFA, sessions, audit and content isolation passed' as result;
 rollback;
-

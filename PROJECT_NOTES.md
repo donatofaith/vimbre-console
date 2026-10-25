@@ -8,3 +8,15 @@ No Owner or staff account is guessed/seeded. No real email is sent and no custom
 
 Supabase hosted migration version 20261022060908. The metadata helpers are private and explicitly project allowed fields; console_backend cannot read customer content. Existing Vimbre customer tables and permissions are not altered. Future customer product changes continue in the separate vimbre repository.
 
+
+## 25 October 2026: Stage 1 delivery checkpoint
+
+Source 3a3587b1a0fea7871935edd25c604f96940211d9 passes Actions 40185624177: lint, 10 unit tests, isolated PostgreSQL checks, application/Edge type checks, production build and all three Console browser suites. Reviewed desktop and 360px Support screenshots. Fixtures exercise recovery and mandatory MFA, stable reply labels and retry IDs, saved replies/tags, message preview/recipient confirmation, repeated clicks and phone/tablet layouts.
+
+Isolated PostgreSQL tests deliver to 1,000 synthetic recipients exactly once with personalisation, delayed schedules, Growth denial and MFA, plus idempotent Support replies/outbox and role-filtered Today tiles. Hosted rollback fixtures pass for one isolated synthetic company, notifications, Support retries, Finance denial and MFA. No real staff was provisioned, no real email sent and no customer broadcast delivered. Current hosted counts show no queued Support emails or scheduled broadcasts.
+
+Installed migrations: console_stage_one_delivery_storage, console_customer_notification_inbox, console_broadcast_delivery_batches, console_message_actions, console_support_actions_additive, console_today_role_metrics, console_delivery_pause_guard and console_today_tile_permissions. The original console_stage_one RPC is intact. Delivery is paused server-side until the approved scheduler exists. Supabase advisor results contain expected private-table RLS INFOs and the preexisting leaked-password-protection warning; no customer content grants were added.
+
+Automatic review blocked an external Brevo delivery worker/tick and the recurring broadcast scheduler. Do not deploy that worker or install the scheduler without explicit approval. The concrete proposal and activation steps are in docs/stage-one-delivery-review.md. A prior large rollback DDL request and replacing the original Support RPC were rejected; those approaches were abandoned in favor of local validation, smaller migrations and a new additive endpoint.
+
+Stage 1 is not complete: trusted staff invitations/registration and authenticator reset, company/person detail/account actions, and configured Stripe webhook/plan sync still remain. No pending founder billing/trial/response-time decision is assumed. Customer bell UI is separately reviewed in donatofaith/vimbre, draft/console-customer-notifications. Verify the production SHA and live assets before claiming this checkpoint is published.
