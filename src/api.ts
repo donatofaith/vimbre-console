@@ -12,5 +12,5 @@ export async function request(page:string,search='',pageNumber=0):Promise<Reply>
   return data && typeof data.ok==='boolean'?data:{ok:false,code:'unavailable'}
  }catch{return {ok:false,code:'unavailable'}}
 }
-export function message(code:string){return ({access_denied:'You do not have access',session_expired:'Your session has ended. Sign in again.',rate_limited:'Too many requests. Wait a minute and try again.',not_available:'This page is not available.',invalid_input:'Check your search and try again.'} as Record<string,string>)[code] || 'We could not load this page. Try again.'}
+export function message(code:string){return ({access_denied:'You do not have access',session_expired:'Your session has ended. Sign in again.',rate_limited:'Too many requests. Wait a minute and try again.',not_available:'This page is not available.',invalid_input:'Check the fields and try again.',conflict:'This item changed. Refresh it and try again.',delivery_paused:'Message delivery is paused.',mfa_required:'Verify your sign in again.'} as Record<string,string>)[code] || 'We could not load this page. Try again.'}
 
