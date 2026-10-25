@@ -346,10 +346,3 @@ begin
  if not private.console_custom_allows(s.user_id,'money')then out:=out-array['paying_companies','monthly_billing'];end if;if not private.console_custom_allows(s.user_id,'billing')then out:=out-array['trials_ending','failed_payments'];end if;if not private.console_custom_allows(s.user_id,'support')then out:=out-array['tickets_waiting','oldest_ticket'];end if;if not private.console_custom_allows(s.user_id,'health')then out:=out-'active_companies';end if;if not private.console_custom_allows(s.user_id,'ai_costs')then out:=out-'ai_cost_usd';end if;
  insert into public.staff_activity_log(staff_user_id,action,outcome)values(s.user_id,'today','allowed');return jsonb_build_object('ok',true,'data',out);
 end $function$;
-
--- Existing runtime ownership stays narrow after replacing guard bodies.
-grant create on schema private to console_backend;
-alter function private.console_request(text,text,integer)owner to console_backend;
-alter function private.console_stage_one(text,jsonb)owner to console_backend;
-alter function private.console_support_actions(text,jsonb)owner to console_backend;
-revoke create on schema private from console_backend;
