@@ -35,3 +35,6 @@ Earlier review rejected a large rollback-wrapped production DDL check and replac
 - Company health/AI finance aggregation and daily digest remain Stage 2 according to the brief.
 
 Review branch: draft/stage-one-completion. Customer notification UI is reviewed separately in donatofaith/vimbre branch draft/console-customer-notifications. Merge/publish only after browser checks and deployment verification; this document alone is not a completion claim.
+
+
+Activation checkpoint: User explicitly approved Support reply emails and scheduled in-app messages. Deployed console-support-mail v1 and installed console_approved_delivery_worker and console_approved_broadcast_schedule migrations. The every-minute vimbre-console-broadcasts job is active. Unsigned mail requests return 401; authenticated empty-queue check returns 503 because BREVO_TRANSACTIONAL_KEY or VIMBRE_REMINDER_SENDER is absent. Email delivery remains blocked on server configuration. No customer email was sent. Full local check passes.
