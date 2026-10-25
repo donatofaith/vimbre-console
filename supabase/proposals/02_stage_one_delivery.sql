@@ -14,7 +14,7 @@ create function public.console_customer_notices(p_action text,p_id uuid default 
 revoke all on function public.console_customer_notices(text,uuid) from public,anon,service_role;
 grant execute on function public.console_customer_notices(text,uuid) to authenticated;
 
-alter table public.console_broadcasts add column audience_value text not null default '',add column ticket_id uuid,add column link text not null default '/app/my-day',add column expires_at timestamptz,add column revision integer not null default 1,add column expected_count integer,add column send_started_at timestamptz;
+alter table public.console_broadcasts add column audience_value text not null default '',add column ticket_id uuid,add column link text not null default '/app/my-day',add column expires_at timestamptz,add column revision integer not null default 1,add column expected_count integer,add column send_started_at timestamptz,add column confirmed_by uuid references public.staff_members(user_id);
 create table private.console_broadcast_recipients(broadcast_id uuid not null references public.console_broadcasts(id),recipient_id uuid not null references auth.users(id) on delete cascade,company_id uuid not null,first_name text not null,company_name text not null,delivered_at timestamptz,primary key(broadcast_id,recipient_id));
 alter table private.console_broadcast_recipients enable row level security;
 revoke all on private.console_broadcast_recipients from public,anon,authenticated,service_role,console_backend;
@@ -31,7 +31,7 @@ declare b public.console_broadcasts;r record;n integer:=0;
 begin
  for b in select * from public.console_broadcasts where status='scheduled' and scheduled_at<=now() and (expires_at is null or expires_at>now()) order by scheduled_at for update skip locked limit 10 loop
   -- Membership changes revoke queued delivery rights, including removal of a sender.
-  if not exists(select 1 from public.staff_members s where s.user_id=b.created_by and s.active and (s.role='owner' or (s.role='customer_success' and b.audience='company') or (s.role='support' and b.audience='person' and exists(select 1 from public.console_support_tickets t where t.id=b.ticket_id and t.customer_user_id::text=b.audience_value)))) then continue;end if;
+  if not exists(select 1 from public.staff_members s where s.user_id=coalesce(b.confirmed_by,b.created_by) and s.active and (s.role='owner' or (s.role='customer_success' and b.audience='company') or (s.role='support' and b.audience='person' and exists(select 1 from public.console_support_tickets t where t.id=b.ticket_id and t.customer_user_id::text=b.audience_value)))) then continue;end if;
   for r in select q.* from private.console_broadcast_recipients q join public.profiles p on p.id=q.recipient_id and p.company_id=q.company_id and p.active where q.broadcast_id=b.id and q.delivered_at is null order by q.recipient_id for update of q skip locked limit 200 loop
    insert into private.console_user_notifications(recipient_id,company_id,title,body,link,kind,source_id,expires_at)values(r.recipient_id,r.company_id,replace(replace(b.title,'{first_name}',r.first_name),'{company_name}',r.company_name),replace(replace(b.body,'{first_name}',r.first_name),'{company_name}',r.company_name),b.link,'broadcast',b.id,b.expires_at) on conflict do nothing;
    update private.console_broadcast_recipients set delivered_at=now() where broadcast_id=b.id and recipient_id=r.recipient_id;n:=n+1;
@@ -83,7 +83,7 @@ begin
    if b.status<>'draft' then return jsonb_build_object('ok',true,'data',jsonb_build_object('status',b.status));end if;
    if cnt=0 or cnt is distinct from (p_payload->>'count')::integer or b.revision is distinct from (p_payload->>'revision')::integer or (b.expires_at is not null and b.expires_at<=greatest(now(),nullif(p_payload->>'scheduled_at','')::timestamptz)) then return jsonb_build_object('ok',false,'code','conflict');end if;
    insert into private.console_broadcast_recipients select b.id,id,company_id,first_name,company_name,null from private.console_audience(b.audience,b.audience_value) on conflict do nothing;
-   update public.console_broadcasts set status='scheduled',scheduled_at=coalesce(nullif(p_payload->>'scheduled_at','')::timestamptz,now()),expected_count=cnt,send_started_at=now() where id=b.id;
+   update public.console_broadcasts set status='scheduled',scheduled_at=coalesce(nullif(p_payload->>'scheduled_at','')::timestamptz,now()),expected_count=cnt,send_started_at=now(),confirmed_by=u where id=b.id;
    perform private.console_deliver_broadcasts();
   end if;
  end if;
