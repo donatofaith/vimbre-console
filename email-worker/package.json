@@ -1,0 +1,1 @@
+{"name":"vimbre-support-email","private":true,"type":"module","dependencies":{"postal-mime":"4.1.4"},"scripts":{"deploy":"wrangler deploy"}}

@@ -59,6 +59,7 @@ begin
   else update public.invitations set expires_at=now()+interval '48 hours',last_requested_at=now()where id=inv.id;result:=jsonb_build_object('email',inv.email,'full_name',inv.full_name,'invitation_id',inv.id,'invited_user_id',inv.invited_user_id);end if;
  else return jsonb_build_object('ok',false,'code','invalid_input');end if;
  insert into public.staff_activity_log(staff_user_id,action,outcome,target_type,target_id)values(staff.user_id,'account_'||p_action,'allowed',case when pid is null then 'company'else 'person'end,coalesce(pid,cid));
+ if not private.console_custom_allows(auth.uid(),'billing')then result:=result-'billing';end if;
  return jsonb_build_object('ok',true,'data',result);
 exception when invalid_text_representation then return jsonb_build_object('ok',false,'code','invalid_input');end $function$;
 
@@ -216,7 +217,7 @@ begin
   return jsonb_build_object('ok',false,'code','access_denied');
  end if;
  if not exists(select 1 from public.staff_console_sessions where session_id=(ident->>'session_id')::uuid and user_id=uid and not revoked and last_activity_at>now()-interval '30 minutes') then return jsonb_build_object('ok',false,'code','session_expired'); end if;
- if not private.console_custom_allows(uid,case when p_action like 'billing_%'then 'billing'when p_action like 'message_%'then 'messages'else 'support'end)then insert into public.staff_activity_log(staff_user_id,action,outcome)values(uid,'custom_role_access','denied');return jsonb_build_object('ok',false,'code','access_denied');end if;
+ if not private.console_custom_allows(uid,case when p_action like 'billing_%'then 'billing'when p_action like 'messages_%'then 'messages'else 'support'end)then insert into public.staff_activity_log(staff_user_id,action,outcome)values(uid,'custom_role_access','denied');return jsonb_build_object('ok',false,'code','access_denied');end if;
  if jsonb_typeof(p_payload) is distinct from 'object' then return jsonb_build_object('ok',false,'code','invalid_input'); end if;
  if p_action='support_list' then
   if staff.role not in ('owner','support','customer_success','engineering') then return jsonb_build_object('ok',false,'code','access_denied'); end if;
@@ -345,3 +346,10 @@ begin
  if not private.console_custom_allows(s.user_id,'money')then out:=out-array['paying_companies','monthly_billing'];end if;if not private.console_custom_allows(s.user_id,'billing')then out:=out-array['trials_ending','failed_payments'];end if;if not private.console_custom_allows(s.user_id,'support')then out:=out-array['tickets_waiting','oldest_ticket'];end if;if not private.console_custom_allows(s.user_id,'health')then out:=out-'active_companies';end if;if not private.console_custom_allows(s.user_id,'ai_costs')then out:=out-'ai_cost_usd';end if;
  insert into public.staff_activity_log(staff_user_id,action,outcome)values(s.user_id,'today','allowed');return jsonb_build_object('ok',true,'data',out);
 end $function$;
+
+-- Existing runtime ownership stays narrow after replacing guard bodies.
+grant create on schema private to console_backend;
+alter function private.console_request(text,text,integer)owner to console_backend;
+alter function private.console_stage_one(text,jsonb)owner to console_backend;
+alter function private.console_support_actions(text,jsonb)owner to console_backend;
+revoke create on schema private from console_backend;
