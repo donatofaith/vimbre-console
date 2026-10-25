@@ -8,10 +8,11 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "test": "vitest run",
-    "check": "npm run lint && npm run test && npm run test:sql && npm run typecheck:edge && npm run build",
+    "check": "npm run lint && npm run test && npm run test:sql && npm run typecheck:edge && npm run typecheck:email && npm run build",
     "test:browser": "node scripts/check-browser.cjs && node scripts/check-recovery-browser.cjs && node scripts/check-stage-one-browser.cjs && node scripts/check-access-browser.cjs && node scripts/check-stage-two-browser.cjs && node scripts/check-stage-three-browser.cjs",
     "typecheck:edge": "tsc -p scripts/tsconfig.edge.json",
-    "test:sql": "node scripts/check-stage-one-sql.mjs && node scripts/check-access-sql.mjs && node scripts/check-stage-two-sql.mjs && node scripts/check-stage-three-sql.mjs"
+    "test:sql": "node scripts/check-stage-one-sql.mjs && node scripts/check-access-sql.mjs && node scripts/check-stage-two-sql.mjs && node scripts/check-stage-three-sql.mjs",
+    "typecheck:email": "npm ci --prefix email-worker --ignore-scripts && tsc --ignoreConfig --noEmit --target ES2023 --lib ES2023,DOM --module ESNext --moduleResolution bundler --skipLibCheck email-worker/src/index.ts"
   },
   "dependencies": {
     "@fontsource-variable/geist": "5.3.0",

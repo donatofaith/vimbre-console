@@ -5,3 +5,5 @@
 .support-access{margin-top:18px;border-top:1px solid #dce3ed;padding-top:12px}.support-access summary{min-height:44px;padding:12px 0;cursor:pointer}.support-access form{display:grid;gap:12px;margin:16px 0}.support-access>button{margin-top:12px}.support-access dl{margin-top:16px}
 
 .support-ticket-details{min-height:0;flex-shrink:1}@media(max-height:740px){.support-desk{min-height:360px;height:calc(100dvh - 220px)}}
+
+.details-open .support-ticket-details{flex:1;max-height:none}.details-open .support-message-stream,.details-open .support-composer,.details-open .support-readonly{display:none}

@@ -1,0 +1,8 @@
+create function private.console_investor_ai_usage()returns jsonb language plpgsql security definer set search_path=''set timezone='UTC'as $$declare gate jsonb;result jsonb;begin
+ gate:=private.console_custom_gate('ai_costs');if not coalesce((gate->>'ok')::boolean,false)then return gate;end if;
+ if not exists(select 1 from public.staff_members where user_id=auth.uid()and active and role in('owner','finance','engineering'))then insert into public.staff_activity_log(staff_user_id,action,outcome)values(auth.uid(),'investor_ai_costs','denied');return jsonb_build_object('ok',false,'code','access_denied');end if;
+ select jsonb_build_object('calls',count(*),'pending',count(*)filter(where status='pending'),'failed',count(*)filter(where status='failed'),'cost_usd',coalesce(sum(cost_usd),0),'unreported_costs',count(*)filter(where status<>'pending'and cost_usd is null))into result from private.console_investor_ai where created_at>=date_trunc('month',now());
+ insert into public.staff_activity_log(staff_user_id,action,outcome)values(auth.uid(),'investor_ai_costs','allowed');return jsonb_build_object('ok',true,'data',result);end $$;
+revoke all on function private.console_investor_ai_usage()from public,anon,service_role,console_backend;grant execute on function private.console_investor_ai_usage()to authenticated;
+create function public.console_investor_ai_usage()returns jsonb language sql security invoker set search_path=''as $$select private.console_investor_ai_usage()$$;
+revoke all on function public.console_investor_ai_usage()from public,anon,service_role;grant execute on function public.console_investor_ai_usage()to authenticated;

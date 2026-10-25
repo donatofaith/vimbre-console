@@ -5,7 +5,7 @@ export default{async email(message:Incoming,env:Env){
  if(!/^[a-f0-9]{64}$/.test(env.VIMBRE_SUPPORT_INBOUND_SECRET)||!env.INBOUND_DOMAIN){message.setReject('Support email is not configured.');return}
  if(message.rawSize>262144){message.setReject('Use a message smaller than 256 KB without attachments.');return}
  const chunks:Uint8Array[]=[];let size=0;const reader=message.raw.getReader();while(true){const{done,value}=await reader.read();if(done)break;size+=value.length;if(size>262144){await reader.cancel();message.setReject('Message too large.');return}chunks.push(value)}const raw=new Uint8Array(size);let offset=0;for(const c of chunks){raw.set(c,offset);offset+=c.length}
- const parsed=await PostalMime.parse(raw,{maxNestingDepth:10,maxHeaderSize:16384,maxPartCount:30});const from=parsed.from?.address?.trim().toLowerCase();if(!from){message.setReject('A valid sender is required.');return}const domain=from.split('@')[1];
+ const parsed=await PostalMime.parse(raw,{maxNestingDepth:10,maxHeadersSize:16384,maxPartCount:30});const from=parsed.from?.address?.trim().toLowerCase();if(!from){message.setReject('A valid sender is required.');return}const domain=from.split('@')[1];
  // Only the leading Cloudflare authentication result is trusted. A sender supplied
  // duplicate result cannot supply the pass check after a failed receiver result.
  const auth=(message.headers.get('authentication-results')||'').split(',')[0];
