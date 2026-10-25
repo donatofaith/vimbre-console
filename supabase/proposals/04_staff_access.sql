@@ -24,7 +24,7 @@ begin
   if exists(select 1 from public.staff_members where user_id=uid and removed_at is null) then return jsonb_build_object('ok',false,'code','already_staff');end if;
   insert into public.staff_members(user_id,full_name,role)values(uid,inv.full_name,inv.role)on conflict(user_id)do update set full_name=excluded.full_name,role=excluded.role,active=true,removed_at=null where staff_members.removed_at is not null;
   update private.console_staff_invites set accepted_at=now() where id=inv.id;
-  insert into public.staff_activity_log(staff_user_id,action,outcome,target_type,target_id)values(inv.created_by,'staff_invitation_accepted','allowed','staff',uid::text);
+  insert into public.staff_activity_log(staff_user_id,action,outcome,target_type,target_id)values(inv.created_by,'staff_invitation_accepted','allowed','staff',uid);
   return jsonb_build_object('ok',true);
  end if;
  guard:=private.console_request('self','',0);if not coalesce((guard->>'ok')::boolean,false)then return guard;end if;
@@ -62,7 +62,7 @@ begin
   update public.staff_console_sessions set revoked=true where user_id=tid;
   result:=jsonb_build_object('user_id',tid,'reset_id',rid);
  end if;
- insert into public.staff_activity_log(staff_user_id,action,outcome,target_type,target_id,changes)values(uid,'staff_'||p_action,'allowed','staff',coalesce(tid::text,inv.id::text),case when p_action='change_role'then jsonb_build_object('old_role',target.role,'new_role',p_payload->>'role')else '{}'::jsonb end);
+ insert into public.staff_activity_log(staff_user_id,action,outcome,target_type,target_id,changes)values(uid,'staff_'||p_action,'allowed','staff',coalesce(tid,inv.id),case when p_action='change_role'then jsonb_build_object('old_role',target.role,'new_role',p_payload->>'role')else '{}'::jsonb end);
  return jsonb_build_object('ok',true,'data',result);
 exception when invalid_text_representation then return jsonb_build_object('ok',false,'code','invalid_input');
 end $$;
@@ -86,7 +86,7 @@ begin
   if not found or not exists(select 1 from public.staff_members where user_id=r.actor and active and role='owner')or exists(select 1 from auth.mfa_factors where user_id=r.target)then return jsonb_build_object('ok',false);end if;
   update public.staff_members set active=r.was_active where user_id=r.target and removed_at is null;
   update private.console_staff_resets set completed_at=now()where id=r.id;
-  insert into public.staff_activity_log(staff_user_id,action,outcome,target_type,target_id)values(r.actor,'staff_reset_mfa_completed','allowed','staff',r.target::text);return jsonb_build_object('ok',true);
+  insert into public.staff_activity_log(staff_user_id,action,outcome,target_type,target_id)values(r.actor,'staff_reset_mfa_completed','allowed','staff',r.target);return jsonb_build_object('ok',true);
  end if;raise exception 'Invalid service action';end $$;
 revoke all on function private.console_staff_service(text,jsonb)from public,anon,authenticated;
 grant execute on function private.console_staff_service(text,jsonb)to service_role;

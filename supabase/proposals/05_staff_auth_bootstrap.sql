@@ -11,7 +11,7 @@ begin
   if not found or staff_inv.email<>lower(new.email) or staff_inv.accepted_at is not null or staff_inv.revoked_at is not null or staff_inv.expires_at<=now() or new.email_confirmed_at is null or not exists(select 1 from public.staff_members where user_id=staff_inv.created_by and active and role='owner') then raise exception 'Staff invitation is unavailable';end if;
   insert into public.staff_members(user_id,full_name,role)values(new.id,staff_inv.full_name,staff_inv.role);
   update private.console_staff_invites set accepted_at=now()where id=staff_inv.id;
-  insert into public.staff_activity_log(staff_user_id,action,outcome,target_type,target_id)values(staff_inv.created_by,'staff_invitation_accepted','allowed','staff',new.id::text);
+  insert into public.staff_activity_log(staff_user_id,action,outcome,target_type,target_id)values(staff_inv.created_by,'staff_invitation_accepted','allowed','staff',new.id);
   return new;
  end if;
  if new.raw_user_meta_data->>'invitation_id' is not null then

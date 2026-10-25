@@ -12,7 +12,7 @@ create table public.profiles(id uuid primary key,company_id uuid,full_name text,
 create table public.invitations(id uuid primary key,company_id uuid,email text,full_name text,role text,department_id uuid,status text,expires_at timestamptz,invited_user_id uuid,last_requested_at timestamptz);
 grant usage on schema auth,private to authenticated;grant execute on function auth.uid(),auth.jwt()to authenticated;`)
 for(const file of ['20261022060908_console_foundation.sql','20261023090000_console_staff_management.sql','20261023120000_stage_one_workflows.sql'])await db.exec(fs.readFileSync('supabase/migrations/'+file,'utf8'))
-await db.exec('alter table public.staff_activity_log add column target_type text,add column target_id text,add column changes jsonb;')
+await db.exec('alter table public.staff_activity_log add column target_type text,add column target_id uuid,add column changes jsonb;')
 for(const file of ['04_staff_access.sql','05_staff_auth_bootstrap.sql','06_billing_sync.sql','07_account_actions.sql'])await db.exec(fs.readFileSync('supabase/proposals/'+file,'utf8'))
 await db.exec('create trigger on_auth_user_created after insert on auth.users for each row execute function private.bootstrap_company_user();')
 const owner=crypto.randomUUID(),factor=crypto.randomUUID(),sid=crypto.randomUUID()
