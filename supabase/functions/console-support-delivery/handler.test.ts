@@ -1,0 +1,17 @@
+import {describe,it,expect,vi} from 'vitest'
+import {supportDeliveryHandler} from './handler'
+const id='11111111-1111-4111-8111-111111111111'
+const request=(body:unknown={ticket_id:id},headers:Record<string,string>={Authorization:'Bearer fixture'})=>new Request('https://fixture.invalid',{method:'POST',body:JSON.stringify(body),headers})
+function setup(){return {configured:true,authorize:vi.fn().mockResolvedValue({ok:true,data:{ticket:{customer_email:'customer@example.invalid',ticket_number:7,created_at:'2026-11-01T10:00:00Z'},delivery:[]}}),provider:vi.fn().mockResolvedValue({transactionalEmails:[]})}}
+describe('support delivery endpoint',()=>{
+ it('checks the signed in staff context before fetching provider metadata',async()=>{const deps=setup(),response=await supportDeliveryHandler(deps)(request());expect(response.status).toBe(200);expect(deps.authorize).toHaveBeenCalledWith('fixture',id);expect(deps.provider).toHaveBeenCalledTimes(1);expect(response.headers.get('cache-control')).toBe('no-store')})
+ it.each(['access_denied','mfa_required','session_expired','rate_limited','sign_in'])('does not query the provider after %s',async code=>{const deps=setup();deps.authorize.mockResolvedValue({ok:false,code});expect((await supportDeliveryHandler(deps)(request())).status).toBe(code==='sign_in'?401:403);expect(deps.provider).not.toHaveBeenCalled()})
+ it('denies read only support viewers without delivery capability',async()=>{const deps=setup();deps.authorize.mockResolvedValue({ok:true,data:{ticket:{}}});expect((await supportDeliveryHandler(deps)(request())).status).toBe(403);expect(deps.provider).not.toHaveBeenCalled()})
+ it('ignores a caller supplied recipient and uses only the guarded ticket',async()=>{const deps=setup();await supportDeliveryHandler(deps)(request({ticket_id:id,email:'other@example.invalid'}));expect(deps.provider.mock.calls[0][1].get('email')).toBe('customer@example.invalid')})
+ it('requires a bearer token',async()=>{const deps=setup();expect((await supportDeliveryHandler(deps)(request({},{}))).status).toBe(401);expect(deps.authorize).not.toHaveBeenCalled()})
+ it('denies an unexpected origin',async()=>{const deps=setup();expect((await supportDeliveryHandler(deps)(request({}, {Authorization:'Bearer fixture',Origin:'https://untrusted.invalid'}))).status).toBe(403);expect(deps.authorize).not.toHaveBeenCalled()})
+ it('rejects oversized bodies before authorization',async()=>{const deps=setup();expect((await supportDeliveryHandler(deps)(request({ticket_id:id,junk:'x'.repeat(1001)}))).status).toBe(413);expect(deps.authorize).not.toHaveBeenCalled()})
+ it('does not reveal provider errors or retry failed requests',async()=>{const deps=setup();deps.provider.mockRejectedValue(Error('secret api key'));const response=await supportDeliveryHandler(deps)(request());expect(response.status).toBe(503);expect(await response.text()).not.toContain('secret');expect(deps.provider).toHaveBeenCalledTimes(1)})
+ it('requires provider configuration after staff authorization',async()=>{const deps={...setup(),configured:false};expect((await supportDeliveryHandler(deps)(request())).status).toBe(503);expect(deps.authorize).toHaveBeenCalled();expect(deps.provider).not.toHaveBeenCalled()})
+ it('allows preflight without querying data',async()=>{const deps=setup();expect((await supportDeliveryHandler(deps)(new Request('https://fixture.invalid',{method:'OPTIONS',headers:{origin:'https://admin.vimbre.com'}}))).status).toBe(204);expect(deps.authorize).not.toHaveBeenCalled()})
+})

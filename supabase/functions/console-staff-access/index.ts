@@ -1,4 +1,5 @@
 import {createClient} from '@supabase/supabase-js'
+import {extendTrial} from './trial.ts'
 const url=Deno.env.get('SUPABASE_URL')!,anon=Deno.env.get('SUPABASE_ANON_KEY')!
 const origins=new Set(['https://admin.vimbre.com','http://localhost:5173','http://127.0.0.1:5173'])
 const opts={auth:{persistSession:false,autoRefreshToken:false}}
@@ -41,14 +42,8 @@ Deno.serve(async(req:Request)=>{
    return reply(accepted?200:502,{ok:accepted,code:accepted?undefined:'email_failed'})
   }
   if(body.action==='extend_trial'){
-   const key=Deno.env.get('STRIPE_SECRET_KEY');if(!key?.startsWith('sk_live_'))return reply(503,{ok:false,code:'billing_unavailable'})
-   const until=Date.parse(body.trial_end);if(!Number.isFinite(until)||until<=Date.now()||until>Date.now()+90*86400000)return reply(400,{ok:false,code:'invalid_input'})
-   const {data,error}=await caller.rpc('console_account_actions',{p_action:'extend_trial',p_payload:{id:body.id}});if(error||!data?.ok)return reply(400,data||{ok:false,code:'access_denied'})
-   const endpoint='https://api.stripe.com/v1/subscriptions/'+encodeURIComponent(data.data.subscription_id)
-   const current=await fetch(endpoint,{headers:{Authorization:'Bearer '+key},redirect:'error',signal:AbortSignal.timeout(10000)});if(!current.ok)throw Error('Billing unavailable');const subscription=await current.json()
-   if(subscription.status!=='trialing'||until<=subscription.trial_end*1000)return reply(400,{ok:false,code:'trial_unavailable'})
-   const result=await fetch(endpoint,{method:'POST',headers:{Authorization:'Bearer '+key,'Content-Type':'application/x-www-form-urlencoded','Idempotency-Key':'console-trial-'+data.data.subscription_id+'-'+Math.floor(until/1000)},body:new URLSearchParams({trial_end:String(Math.floor(until/1000)),proration_behavior:'none'}),redirect:'error',signal:AbortSignal.timeout(15000)})
-   return reply(result.ok?200:502,{ok:result.ok,code:result.ok?undefined:'billing_unavailable'})
+   const result=await extendTrial(body,{key:Deno.env.get('STRIPE_LIVE_SECRET_KEY'),now:Date.now,fetch,authorize:async id=>caller.rpc('console_account_actions',{p_action:'extend_trial',p_payload:{id}})})
+   return reply(result.status,result.data)
   }
   if(body.action==='reset_password'||body.action==='resend_invitation'){
    const key=Deno.env.get('BREVO_TRANSACTIONAL_KEY'),sender=Deno.env.get('VIMBRE_REMINDER_SENDER');if(!key||!sender)return reply(503,{ok:false,code:'email_unavailable'})
