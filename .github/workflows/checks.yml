@@ -11,7 +11,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       VITE_SUPABASE_URL: https://console-fixture.supabase.co
-      VITE_SUPABASE_PUBLISHABLE_KEY: fixture-only-key
+      VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_console_fixture
       VITE_CONSOLE_ENV: preview
     steps:
       - uses: actions/checkout@v4
