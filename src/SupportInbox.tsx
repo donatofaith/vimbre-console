@@ -1,4 +1,5 @@
 import {useEffect,useRef,useState} from 'react'
+import {useLocation} from 'react-router-dom'
 import {supabase,message} from './api'
 import {SupportAccess}from './SupportAccess'
 import {SupportDelivery} from './SupportDelivery'
@@ -14,6 +15,8 @@ const labels:Record<string,string>={new:'Needs reply',open:'Needs reply',waiting
 const stamp=(s:string)=>new Intl.DateTimeFormat('en-GB',{dateStyle:'medium',timeStyle:'short',timeZone:'Europe/London'}).format(new Date(s))
 async function call(action:string,payload:Record<string,unknown>={}){try{const {data,error}=await supabase.rpc('console_support_actions',{p_action:action,p_payload:payload});return error?{ok:false,code:'unavailable'}:data}catch{return {ok:false,code:'unavailable'}}}
 export function SupportPage({role}:{role:string}){
+ const location=useLocation()
+ useEffect(()=>{const ticket=new URLSearchParams(location.search).get('ticket');if(ticket&&/^[a-f0-9-]{36}$/i.test(ticket)){setSelected(ticket);setMode('reply');setDetailsOpen(false);setNotice('');setThreadError('')}},[location.search])
  const [rows,setRows]=useState<Ticket[]>([]),[selected,setSelected]=useState(''),[detail,setDetail]=useState<Detail|null>(null),[loading,setLoading]=useState(true),[loadingThread,setLoadingThread]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(''),[threadError,setThreadError]=useState(''),[notice,setNotice]=useState(''),[filter,setFilter]=useState('active'),[search,setSearch]=useState(''),[revision,setRevision]=useState(0),[detailsOpen,setDetailsOpen]=useState(false),[mode,setMode]=useState<'reply'|'note'>('reply'),[drafts,setDrafts]=useState<Record<string,Draft>>({})
  const sending=useRef(false),end=useRef<HTMLDivElement>(null),canReply=['owner','support'].includes(role),draft=drafts[selected]||blank()
  function change(patch:Partial<Draft>){setDrafts(current=>({...current,[selected]:{...(current[selected]||blank()),...patch}}))}
