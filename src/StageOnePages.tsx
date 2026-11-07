@@ -13,54 +13,24 @@ function Notice({error,notice}:{error:string;notice:string}){return <>{error&&<p
 const billingLabel=(value:string)=>({active:'Paying',trialing:'Trial',past_due:'Payment overdue',unpaid:'Unpaid',canceled:'Cancelled',incomplete:'Checkout incomplete',unknown:'Needs review',paid:'Paid',open:'Awaiting payment',void:'Void',uncollectible:'Uncollectible',draft:'Draft'}[value]??'Needs review')
 export function BillingPage({role}:{role:string}){
  const [subscriptions,setSubscriptions]=useState<Subscription[]>([]),[invoices,setInvoices]=useState<Invoice[]>([]),[error,setError]=useState(''),[busy,setBusy]=useState(true),[refresh,setRefresh]=useState(0)
- const [checkedAt,setCheckedAt]=useState<string|null>(null)
- const [search,setSearch]=useState(''),[view,setView]=useState('subscriptions'),[status,setStatus]=useState('all'),[selected,setSelected]=useState('')
+ const [search,setSearch]=useState(''),[view,setView]=useState('overview'),[status,setStatus]=useState('all'),[selected,setSelected]=useState('')
  const finance=role==='owner'||role==='finance'
- useEffect(()=>{
-  let live=true,pending=false
-  async function load(){
-   if(pending||document.visibilityState==='hidden')return
-   pending=true
-   const r=await rpc('billing_list')
-   pending=false
-   if(!live)return
-   if(r?.ok&&Array.isArray(r.data?.subscriptions)&&Array.isArray(r.data?.invoices)){
-    setSubscriptions(r.data.subscriptions)
-    setInvoices(r.data.invoices)
-    setCheckedAt(new Date().toISOString())
-    setError('')
-   }else{
-    setSubscriptions([])
-    setInvoices([])
-    setCheckedAt(null)
-    setError(r?.code==='unavailable'||!r?.code?'Billing records could not be loaded. Use Refresh to retry.':message(r.code))
-   }
-   setBusy(false)
-  }
-  function refreshVisible(){void load()}
-  refreshVisible()
-  const interval=window.setInterval(refreshVisible,60000)
-  document.addEventListener('visibilitychange',refreshVisible)
-  return()=>{
-   live=false
-   window.clearInterval(interval)
-   document.removeEventListener('visibilitychange',refreshVisible)
-  }
- },[refresh,role])
- const matches=(company:string,state:string)=>company.toLowerCase().includes(search.trim().toLowerCase())&&(status==='all'||state===status)
- const rows=subscriptions.filter(s=>matches(s.company_name,s.status)),bills=invoices.filter(i=>matches(i.company_name,i.status)),detail=subscriptions.find(s=>s.id===selected)
- const monthly=subscriptions.filter(s=>s.status==='active').reduce<Record<string,number>>((totals,s)=>{if(typeof s.amount_minor==='number'){const currency=s.currency.toLowerCase();totals[currency]=(totals[currency]||0)+s.amount_minor/(s.billing_interval==='year'?12:1)}return totals},{})
- const states=view==='subscriptions'?['active','trialing','past_due','unpaid','canceled','incomplete','unknown']:['paid','open','draft','void','uncollectible']
+ useEffect(()=>{let live=true;async function load(){const r=await rpc('billing_list');if(!live)return;if(r?.ok&&Array.isArray(r.data?.subscriptions)&&Array.isArray(r.data?.invoices)){setSubscriptions(r.data.subscriptions);setInvoices(r.data.invoices);setError('')}else{setError('Billing records could not be loaded.');}setBusy(false)};void load();return()=>{live=false}},[refresh,role])
+ const money=(n:number,c:string)=>new Intl.NumberFormat('en-GB',{style:'currency',currency:(c||'GBP').toUpperCase()}).format((n||0)/100)
+ const rows=subscriptions.filter(s=>s.company_name.toLowerCase().includes(search.trim().toLowerCase())&&(status==='all'||s.status===status))
+ const bills=invoices.filter(i=>i.company_name.toLowerCase().includes(search.trim().toLowerCase())&&(status==='all'||i.status===status))
+ const active=subscriptions.filter(s=>s.status==='active'),overdue=invoices.filter(i=>['open','uncollectible'].includes(i.status))
+ const total=(currency:string)=>active.filter(s=>s.currency.toUpperCase()===currency).reduce((a,s)=>a+s.amount_minor/(s.billing_interval==='year'?12:1),0)
+ const tabs=[['overview','Overview'],['subscriptions','Subscriptions'],['invoices','Invoices'],['companies','Companies'],['expenses','Expenses'],['salaries','Salaries']]
  return <section className="stage-page billing-page">
-  <div className="page-heading"><div><h1 id="page-title" tabIndex={-1}>Billing</h1><p>Subscriptions and invoices</p>{checkedAt&&!error&&<p className="muted">Console checked {date(checkedAt)} · London time</p>}</div><button className="secondary" disabled={busy} onClick={()=>{setBusy(true);setRefresh(n=>n+1)}}>{busy?'Refreshing…':'Refresh'}</button></div>
+  <div className="page-heading"><div><h1 id="page-title" tabIndex={-1}>Billing</h1></div><button className="secondary" disabled={busy} onClick={()=>{setBusy(true);setRefresh(n=>n+1)}}>{busy?'Refreshing…':'Refresh'}</button></div>
   <Notice error={error} notice=""/>
-  {!error&&(subscriptions.length>=500||invoices.length>=500)&&<p className="muted">Showing up to 500 recent records in each list. Totals and search use the records shown here.</p>}
-  {finance&&!error&&<div className="billing-overview">{['GBP','USD','NGN'].map(currency=><article className="card" key={currency}><span>Monthly plan value · {currency}</span><strong>{money(monthly[currency.toLowerCase()]||0,currency)}</strong><small>Active subscriptions</small></article>)}<article className="card"><span>Paying subscriptions</span><strong>{subscriptions.filter(s=>s.status==='active').length}</strong><small>Currently active</small></article><article className="card"><span>Payments need attention</span><strong>{subscriptions.filter(s=>['past_due','unpaid'].includes(s.status)).length}</strong><small>Overdue or unpaid</small></article></div>}
-  <div className="billing-records card">
-   <div className="billing-toolbar"><div className="billing-views" role="group" aria-label="Billing records"><button aria-pressed={view==='subscriptions'} onClick={()=>{setView('subscriptions');setStatus('all')}}>Subscriptions</button>{finance&&<button aria-pressed={view==='invoices'} onClick={()=>{setView('invoices');setStatus('all')}}>Invoices</button>}{finance&&<button aria-pressed={view==='finance'} onClick={()=>setView('finance')}>Company finances</button>}</div><div className="billing-filters"><label><span className="sr-only">Search companies</span><input placeholder="Search companies" value={search} onChange={e=>setSearch(e.target.value)}/></label><label><span className="sr-only">Billing status</span><select value={status} onChange={e=>setStatus(e.target.value)}><option value="all">All statuses</option>{states.map(s=><option value={s} key={s}>{billingLabel(s)}</option>)}</select></label></div></div>
-   {busy&&view!=='finance'?<p role="status" className="billing-empty">Loading billing…</p>:view==='finance'?<FinanceWorkspace role={role}/>:error?null:view==='subscriptions'?(rows.length?<div className="table-wrap"><table><thead><tr><th>Company</th><th>Plan</th><th>Status</th>{finance&&<th>Plan price</th>}<th>Renewal</th>{finance&&<th>Failed payments</th>}</tr></thead><tbody>{rows.map(s=><tr key={s.id}><td data-label="Company"><button className="billing-company" aria-expanded={selected===s.id} onClick={()=>setSelected(selected===s.id?'':s.id)}>{s.company_name}</button></td><td data-label="Plan">{s.plan_name}</td><td data-label="Status"><span className={'status status-'+s.status}>{billingLabel(s.status)}</span></td>{finance&&<td data-label="Price">{s.status==='unknown'?'Review in Stripe':money(s.amount_minor,s.currency)+' / '+(s.billing_interval==='year'?'year':'month')}</td>}<td data-label="Renewal">{date(s.current_period_end)}</td>{finance&&<td data-label="Failed payments">{s.failed_payment_count}</td>}</tr>)}</tbody></table></div>:<div className="billing-empty"><h2>{search||status!=='all'?'No matching subscriptions':'No subscription records yet'}</h2><p>{search||status!=='all'?'Try another company or status.':'Subscriptions will appear here after Stripe sends a billing update.'}</p></div>):(bills.length?<div className="table-wrap"><table><thead><tr><th>Company</th><th>Amount due</th><th>Paid</th><th>Status</th><th>Due date</th><th>Invoice</th></tr></thead><tbody>{bills.map(i=><tr key={i.id}><td data-label="Company">{i.company_name}</td><td data-label="Amount due">{money(i.amount_due_minor,i.currency)}</td><td data-label="Paid">{money(i.amount_paid_minor,i.currency)}</td><td data-label="Status">{billingLabel(i.status)}</td><td data-label="Due date">{date(i.due_at)}</td><td data-label="Invoice">{i.hosted_invoice_url?.startsWith('https://invoice.stripe.com/')?<a href={i.hosted_invoice_url} target="_blank" rel="noreferrer">Open invoice</a>:'No invoice link'}</td></tr>)}</tbody></table></div>:<div className="billing-empty"><h2>{search||status!=='all'?'No matching invoices':'No invoices yet'}</h2><p>Invoices appear when Stripe sends an invoice update.</p></div>)}
-  </div>
-  {detail&&view==='subscriptions'&&rows.some(s=>s.id===detail.id)&&!busy&&!error&&<section className="card billing-details" aria-label="Subscription details"><div className="billing-details-heading"><h2>{detail.company_name}</h2><button className="secondary" onClick={()=>setSelected('')}>Close details</button></div><dl><div><dt>Plan</dt><dd>{detail.plan_name}</dd></div><div><dt>Status</dt><dd>{billingLabel(detail.status)}</dd></div><div><dt>Trial ends</dt><dd>{date(detail.trial_end)}</dd></div><div><dt>Renewal</dt><dd>{date(detail.current_period_end)}</dd></div>{finance&&<><div><dt>Cancellation</dt><dd>{detail.cancel_at_period_end?'Ends at the next renewal':detail.status==='canceled'?'Cancelled':'No cancellation scheduled'}</dd></div><div><dt>Cancellation reason</dt><dd>{detail.cancellation_reason?.replaceAll('_',' ')||'Not provided'}</dd></div></>}</dl>{finance&&/^sub_[a-zA-Z0-9]+$/.test(detail.id)&&<a className="billing-provider" href={'https://dashboard.stripe.com/subscriptions/'+detail.id} target="_blank" rel="noreferrer">Open subscription in Stripe ↗</a>}</section>}
-  {finance&&<p className="muted">Manage refunds and payment methods in Stripe.</p>}
+  <nav className="billing-nav" aria-label="Billing sections">{tabs.map(([key,label])=><button key={key} className={view===key?'active':''} aria-current={view===key?'page':undefined} onClick={()=>{setView(key);setStatus('all');setSelected('')}}>{label}</button>)}</nav>
+  {view==='expenses'||view==='salaries'||view==='companies'?<FinanceWorkspace role={role} initialTab={view==='expenses'?'expenses':view==='salaries'?'salaries':'overview'}/>:<>
+  {!error&&view==='overview'&&<><div className="billing-kpis"><article><span>Monthly recurring revenue</span><strong>{money(total('GBP'),'GBP')}</strong><small>GBP · {active.filter(s=>s.currency.toUpperCase()==='GBP').length} active</small></article><article><span>Monthly recurring revenue</span><strong>{money(total('USD'),'USD')}</strong><small>USD · {active.filter(s=>s.currency.toUpperCase()==='USD').length} active</small></article><article><span>Active subscriptions</span><strong>{active.length}</strong><small>Paying customers</small></article><article><span>Outstanding invoices</span><strong>{money(overdue.reduce((a,i)=>a+i.amount_due_minor-i.amount_paid_minor,0),invoices[0]?.currency||'GBP')}</strong><small>{overdue.length} awaiting payment</small></article></div>
+  <div className="billing-overview-grid"><section className="card"><header><h2>Subscription activity</h2><button onClick={()=>setView('subscriptions')}>View all</button></header>{subscriptions.length?<div className="billing-mini-list">{subscriptions.slice(0,5).map(s=><div key={s.id}><span>{s.company_name}<small>{s.plan_name}</small></span><b className={'status status-'+s.status}>{billingLabel(s.status)}</b></div>)}</div>:<p className="billing-empty">No subscriptions yet</p>}</section><section className="card"><header><h2>Recent invoices</h2><button onClick={()=>setView('invoices')}>View all</button></header>{invoices.length?<div className="billing-mini-list">{invoices.slice(0,5).map(i=><div key={i.id}><span>{i.company_name}<small>{i.id}</small></span><b>{money(i.amount_due_minor,i.currency)}</b></div>)}</div>:<p className="billing-empty">No invoices yet</p>}</section></div></>}
+  {view!=='overview'&&<div className="billing-records card"><div className="billing-toolbar"><div><h2>{view==='subscriptions'?'Subscriptions':'Invoices'}</h2></div><div className="billing-filters"><input aria-label="Search companies" placeholder="Search companies" value={search} onChange={e=>setSearch(e.target.value)}/><select aria-label="Status" value={status} onChange={e=>setStatus(e.target.value)}><option value="all">All statuses</option>{(view==='subscriptions'?['active','trialing','past_due','unpaid','canceled','incomplete']:['paid','open','draft','void','uncollectible']).map(s=><option key={s} value={s}>{billingLabel(s)}</option>)}</select></div></div>
+  {busy?<p className="billing-empty">Loading…</p>:view==='subscriptions'?(rows.length?<div className="table-wrap"><table><thead><tr><th>Company</th><th>Plan</th><th>Status</th>{finance&&<th>Price</th>}<th>Renewal</th></tr></thead><tbody>{rows.map(s=><tr key={s.id}><td><button className="billing-company" onClick={()=>setSelected(selected===s.id?'':s.id)}>{s.company_name}</button></td><td>{s.plan_name}</td><td><span className={'status status-'+s.status}>{billingLabel(s.status)}</span></td>{finance&&<td>{money(s.amount_minor,s.currency)} / {s.billing_interval==='year'?'year':'month'}</td>}<td>{date(s.current_period_end)}</td></tr>)}</tbody></table></div>:<p className="billing-empty">No subscriptions yet</p>):(bills.length?<div className="table-wrap"><table><thead><tr><th>Invoice</th><th>Company</th><th>Amount</th><th>Status</th><th>Due</th></tr></thead><tbody>{bills.map(i=><tr key={i.id}><td>{i.id}</td><td>{i.company_name}</td><td>{money(i.amount_due_minor,i.currency)}</td><td>{billingLabel(i.status)}</td><td>{date(i.due_at)}</td></tr>)}</tbody></table></div>:<p className="billing-empty">No invoices yet</p>)}</div>}
+  </>}
  </section>
 }
