@@ -217,7 +217,7 @@ begin
 
  elsif p_action='mark_salary_paid' then
   if nullif(p_payload->>'receipt_path','') is not null
-   and left(p_payload->>'receipt_path',length(auth.uid()::text)+1)<>auth.uid()::text||'/' then
+   and left(p_payload->>'receipt_path',length(auth.uid()::text)+1)<>(auth.uid()::text||'/') then
    return jsonb_build_object('ok',false,'code','invalid_input');
   end if;
   v_id:=(p_payload->>'id')::uuid;
