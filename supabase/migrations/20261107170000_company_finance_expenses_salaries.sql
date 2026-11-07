@@ -71,7 +71,7 @@ revoke all on private.console_finance_fx_rates,private.console_expenses,private.
 
 create or replace function private.console_finance_allowed() returns boolean
 language sql stable security definer set search_path='' as $$
- select exists(select 1 from public.staff_members s where s.user_id=auth.uid() and s.active and s.role in('owner','finance'))
+ select exists(select 1 from public.staff_members s where s.user_id=auth.uid() and s.active and s.role in('owner','finance')) and coalesce(auth.jwt()->>'aal','aal1')='aal2'
 $$;
 revoke all on function private.console_finance_allowed() from public,anon,service_role;
 grant execute on function private.console_finance_allowed() to authenticated;
