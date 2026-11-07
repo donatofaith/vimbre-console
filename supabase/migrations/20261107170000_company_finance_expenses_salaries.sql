@@ -162,6 +162,7 @@ begin
   if v_old.id is not null then
    if v_effective<=v_old.effective_from or v_effective<=date_trunc('month',now())::date then return jsonb_build_object('ok',false,'code','invalid_input'); end if;
    update private.console_salary_profiles set ends_on=v_effective-1 where id=v_old.id;
+   delete from private.console_salary_payments where salary_profile_id=v_old.id and pay_month>=v_effective and status='due';
   else
    if v_effective<=date_trunc('month',now())::date then return jsonb_build_object('ok',false,'code','invalid_input'); end if;
    if exists(select 1 from private.console_salary_profiles where staff_user_id=v_staff and ends_on is null) then return jsonb_build_object('ok',false,'code','conflict'); end if;
