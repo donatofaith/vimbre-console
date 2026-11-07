@@ -49,7 +49,7 @@ export function FinanceWorkspace({role,initialTab='overview'}:Props){
  const unpaidGbp=(data?.expenses.filter(e=>e.status==='unpaid').reduce((n,e)=>n+(e.gbp_minor??0),0)??0)+(data?.salary_payments.filter(p=>p.status==='due').reduce((n,p)=>n+(convert(p.amount_minor,p.currency,rates?.usd_to_gbp??null,rates?.ngn_to_gbp??null)??0),0)??0)
  const selectedDate=new Date(month+'-01T00:00:00'),days=new Date(selectedDate.getFullYear(),selectedDate.getMonth()+1,0).getDate(),isCurrent=month===currentMonth(),elapsed=isCurrent?Math.max(1,new Date().getDate()):days
  const variableGbp=expenseGbp+(aiGbp??0),projected=isCurrent?Math.round(variableGbp/elapsed*days)+salaryGbp:totalGbp
- const profiles=data?.salary_profiles||[],selectedProfile=profiles.find(p=>p.staff_user_id===salaryStaff&&!p.ends_on)
+ const profiles=data?.salary_profiles||[]
  const activeStaff=data?.staff||[]
  const monthLabel=new Date(month+'-01T00:00:00').toLocaleDateString('en-GB',{month:'long',year:'numeric'})
  const categoryTotals=useMemo(()=>categories.map(([key,name])=>({key,name,total:(data?.expenses||[]).filter(e=>e.category===key).reduce((n,e)=>n+(e.gbp_minor??0),0)})).filter(x=>x.total>0),[data])
