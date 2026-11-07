@@ -180,6 +180,73 @@ begin
   returning * into v_old;
   result:=jsonb_build_object('id',v_old.id,'staff_user_id',v_old.staff_user_id,'staff_name',v_old.staff_name,'monthly_amount_minor',v_old.monthly_amount_minor,'currency',v_old.currency,'effective_from',v_old.effective_from);
  elsif p_action='mark_salary_paid' then
+  if nullif(p_payload->>'receipt_path','') is not null and (p_payload->>'receipt_path') !~ ('^'||auth.uid()::text||'/[0-9a-f-]{36}/[A-Za-z0-9._-]{1,160}
+  update private.console_salary_payments set status='paid',paid_on=coalesce(nullif(p_payload->>'paid_on','')::date,(now() at time zone 'UTC')::date),payment_reference=nullif(p_payload->>'payment_reference',''),receipt_path=coalesce(nullif(p_payload->>'receipt_path',''),receipt_path),updated_by=s.user_id,updated_at=now() where id=v_id returning * into v_payment;
+  if v_payment.id is null then return jsonb_build_object('ok',false,'code','not_found'); end if;
+  result:=jsonb_build_object('id',v_payment.id,'status',v_payment.status,'paid_on',v_payment.paid_on);
+ end if;
+ if p_action<>'list' then
+  insert into public.staff_activity_log(staff_user_id,action,outcome,target_type,target_id,changes)
+  values(s.user_id,'finance_'||p_action,'allowed',case when p_action like '%expense%' then 'expense' when p_action like '%salary%' then 'salary' else 'finance' end,case when p_action like '%expense%' then v_expense.id when p_action='mark_salary_paid' then v_payment.id when p_action='save_salary' then v_old.id else null end,jsonb_build_object('month',v_month,'result',result));
+ end if;
+ return jsonb_build_object('ok',true,'data',result);
+exception when unique_violation then return jsonb_build_object('ok',false,'code','conflict'); when check_violation or not_null_violation or invalid_text_representation or invalid_datetime_format or datetime_field_overflow or numeric_value_out_of_range then return jsonb_build_object('ok',false,'code','invalid_input');
+end $$;
+revoke all on function private.console_finance_actions(text,jsonb) from public,anon,service_role;
+grant execute on function private.console_finance_actions(text,jsonb) to authenticated;
+create or replace function public.console_finance_actions(p_action text,p_payload jsonb default '{}') returns jsonb
+language sql security invoker set search_path='' as $$ select private.console_finance_actions(p_action,p_payload) $$;
+revoke all on function public.console_finance_actions(text,jsonb) from public,anon,service_role;
+grant execute on function public.console_finance_actions(text,jsonb) to authenticated;
+) and not exists(select 1 from private.console_expenses e where e.id=v_id and e.receipt_path=p_payload->>'receipt_path') then return jsonb_build_object('ok',false,'code','invalid_input'); end if;
+  if v_id is null then
+   insert into private.console_expenses(description,vendor,category,notes,amount_minor,currency,incurred_on,due_on,status,paid_on,payment_reference,receipt_path,created_by,updated_by)
+   values(trim(p_payload->>'description'),nullif(trim(p_payload->>'vendor'),''),p_payload->>'category',nullif(trim(p_payload->>'notes'),''),(p_payload->>'amount_minor')::bigint,p_payload->>'currency',(p_payload->>'incurred_on')::date,nullif(p_payload->>'due_on','')::date,coalesce(p_payload->>'status','unpaid'),case when p_payload->>'status'='paid' then coalesce(nullif(p_payload->>'paid_on','')::date,(p_payload->>'incurred_on')::date) end,nullif(p_payload->>'payment_reference',''),nullif(p_payload->>'receipt_path',''),s.user_id,s.user_id)
+   returning * into v_expense;
+  else
+   update private.console_expenses set description=trim(p_payload->>'description'),vendor=nullif(trim(p_payload->>'vendor'),''),category=p_payload->>'category',notes=nullif(trim(p_payload->>'notes'),''),amount_minor=(p_payload->>'amount_minor')::bigint,currency=p_payload->>'currency',incurred_on=(p_payload->>'incurred_on')::date,due_on=nullif(p_payload->>'due_on','')::date,status=coalesce(p_payload->>'status','unpaid'),paid_on=case when p_payload->>'status'='paid' then coalesce(nullif(p_payload->>'paid_on','')::date,(p_payload->>'incurred_on')::date) end,payment_reference=nullif(p_payload->>'payment_reference',''),receipt_path=coalesce(nullif(p_payload->>'receipt_path',''),receipt_path),updated_by=s.user_id,updated_at=now() where id=v_id returning * into v_expense;
+   if v_expense.id is null then return jsonb_build_object('ok',false,'code','not_found'); end if;
+  end if;
+  result:=jsonb_build_object('id',v_expense.id,'description',v_expense.description,'amount_minor',v_expense.amount_minor,'currency',v_expense.currency,'status',v_expense.status);
+ elsif p_action='mark_expense_paid' then
+  v_id:=(p_payload->>'id')::uuid;
+  update private.console_expenses set status='paid',paid_on=coalesce(nullif(p_payload->>'paid_on','')::date,(now() at time zone 'UTC')::date),payment_reference=nullif(p_payload->>'payment_reference',''),updated_by=s.user_id,updated_at=now() where id=v_id returning * into v_expense;
+  if v_expense.id is null then return jsonb_build_object('ok',false,'code','not_found'); end if;
+  result:=jsonb_build_object('id',v_expense.id,'status',v_expense.status,'paid_on',v_expense.paid_on);
+ elsif p_action='save_salary' then
+  v_staff:=(p_payload->>'staff_user_id')::uuid;v_effective:=(p_payload->>'effective_from')::date;
+  if extract(day from v_effective)<>1 or coalesce((p_payload->>'monthly_amount_minor')::bigint,0)<=0 or coalesce(p_payload->>'currency','') not in('GBP','USD','NGN') or not exists(select 1 from public.staff_members sm where sm.user_id=v_staff and sm.active) then return jsonb_build_object('ok',false,'code','invalid_input'); end if;
+  select * into v_old from private.console_salary_profiles where id=nullif(p_payload->>'id','')::uuid and ends_on is null;
+  if v_old.id is not null then
+   if v_effective<=v_old.effective_from or v_effective<=date_trunc('month',now())::date then return jsonb_build_object('ok',false,'code','invalid_input'); end if;
+   update private.console_salary_profiles set ends_on=v_effective-1 where id=v_old.id;
+   delete from private.console_salary_payments where salary_profile_id=v_old.id and pay_month>=v_effective and status='due';
+  else
+   if v_effective<=date_trunc('month',now())::date then return jsonb_build_object('ok',false,'code','invalid_input'); end if;
+   if exists(select 1 from private.console_salary_profiles where staff_user_id=v_staff and ends_on is null) then return jsonb_build_object('ok',false,'code','conflict'); end if;
+  end if;
+  insert into private.console_salary_profiles(staff_user_id,staff_name,monthly_amount_minor,currency,effective_from,created_by)
+  select sm.user_id,sm.full_name,(p_payload->>'monthly_amount_minor')::bigint,p_payload->>'currency',v_effective,s.user_id from public.staff_members sm where sm.user_id=v_staff and sm.active
+  returning * into v_old;
+  result:=jsonb_build_object('id',v_old.id,'staff_user_id',v_old.staff_user_id,'staff_name',v_old.staff_name,'monthly_amount_minor',v_old.monthly_amount_minor,'currency',v_old.currency,'effective_from',v_old.effective_from);
+ elsif p_action='mark_salary_paid' then
+  v_id:=(p_payload->>'id')::uuid;
+  update private.console_salary_payments set status='paid',paid_on=coalesce(nullif(p_payload->>'paid_on','')::date,(now() at time zone 'UTC')::date),payment_reference=nullif(p_payload->>'payment_reference',''),receipt_path=coalesce(nullif(p_payload->>'receipt_path',''),receipt_path),updated_by=s.user_id,updated_at=now() where id=v_id returning * into v_payment;
+  if v_payment.id is null then return jsonb_build_object('ok',false,'code','not_found'); end if;
+  result:=jsonb_build_object('id',v_payment.id,'status',v_payment.status,'paid_on',v_payment.paid_on);
+ end if;
+ insert into public.staff_activity_log(staff_user_id,action,outcome,target_type,target_id,changes)
+ values(s.user_id,'finance_'||p_action,'allowed',case when p_action like '%expense%' then 'expense' when p_action like '%salary%' then 'salary' else 'finance' end,case when p_action like '%expense%' then v_expense.id when p_action like '%salary%' then coalesce(v_payment.salary_profile_id,v_old.id) else null end,jsonb_build_object('month',v_month,'result',result));
+ return jsonb_build_object('ok',true,'data',result);
+exception when unique_violation then return jsonb_build_object('ok',false,'code','conflict'); when check_violation or not_null_violation or invalid_text_representation or invalid_datetime_format or datetime_field_overflow or numeric_value_out_of_range then return jsonb_build_object('ok',false,'code','invalid_input');
+end $$;
+revoke all on function private.console_finance_actions(text,jsonb) from public,anon,service_role;
+grant execute on function private.console_finance_actions(text,jsonb) to authenticated;
+create or replace function public.console_finance_actions(p_action text,p_payload jsonb default '{}') returns jsonb
+language sql security invoker set search_path='' as $$ select private.console_finance_actions(p_action,p_payload) $$;
+revoke all on function public.console_finance_actions(text,jsonb) from public,anon,service_role;
+grant execute on function public.console_finance_actions(text,jsonb) to authenticated;
+) then return jsonb_build_object('ok',false,'code','invalid_input'); end if;
   v_id:=(p_payload->>'id')::uuid;
   update private.console_salary_payments set status='paid',paid_on=coalesce(nullif(p_payload->>'paid_on','')::date,(now() at time zone 'UTC')::date),payment_reference=nullif(p_payload->>'payment_reference',''),receipt_path=coalesce(nullif(p_payload->>'receipt_path',''),receipt_path),updated_by=s.user_id,updated_at=now() where id=v_id returning * into v_payment;
   if v_payment.id is null then return jsonb_build_object('ok',false,'code','not_found'); end if;
