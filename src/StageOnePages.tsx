@@ -1,6 +1,6 @@
 import {useEffect,useState} from 'react'
 import {FinanceWorkspace} from './CompanyFinance'
-import {supabase,message} from './api'
+import {supabase} from './api'
 import './stage-one.css'
 import './billing-layout.css'
 type Subscription={id:string;company_name:string;plan_name:string;amount_minor:number;currency:string;billing_interval:string;status:string;current_period_end:string|null;trial_end:string|null;cancel_at_period_end:boolean;failed_payment_count:number;cancellation_reason:string|null;updated_at:string}
@@ -8,7 +8,6 @@ type Invoice={id:string;subscription_id:string|null;company_name:string;amount_d
 type Result={ok:boolean;code?:string;data?:any}
 const rpc=async(action:string,payload:Record<string,unknown>={}):Promise<Result>=>{try{const {data,error}=await supabase.rpc('console_support_actions',{p_action:action,p_payload:payload});if(error)return {ok:false,code:'unavailable'};return data as Result}catch{return {ok:false,code:'unavailable'}}}
 const date=(s:string|null|undefined)=>s?new Intl.DateTimeFormat('en-GB',{dateStyle:'medium',timeStyle:'short',timeZone:'Europe/London'}).format(new Date(s)):'Not recorded'
-const money=(minor:number,currency:string)=>new Intl.NumberFormat('en-GB',{style:'currency',currency:(currency||'gbp').toUpperCase()}).format((minor||0)/100)
 function Notice({error,notice}:{error:string;notice:string}){return <>{error&&<p className="stage-error" role="alert">{error}</p>}{notice&&<p className="stage-notice" role="status">{notice}</p>}</>}
 const billingLabel=(value:string)=>({active:'Paying',trialing:'Trial',past_due:'Payment overdue',unpaid:'Unpaid',canceled:'Cancelled',incomplete:'Checkout incomplete',unknown:'Needs review',paid:'Paid',open:'Awaiting payment',void:'Void',uncollectible:'Uncollectible',draft:'Draft'}[value]??'Needs review')
 export function BillingPage({role}:{role:string}){
