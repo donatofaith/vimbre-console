@@ -2,7 +2,7 @@ alter table private.console_finance_inputs
   add column if not exists ngn_to_gbp numeric check(ngn_to_gbp>0 and ngn_to_gbp<100000000),
   drop constraint if exists console_finance_inputs_check;
 alter table private.console_finance_inputs
-  add constraint console_finance_inputs_fx_pair check ((usd_to_gbp is null)=(fx_date is null) and (ngn_to_gbp is null or fx_date is not null));
+  add constraint console_finance_inputs_fx_pair check (((usd_to_gbp is null and ngn_to_gbp is null) or fx_date is not null));
 
 create table private.console_expenses(
  id uuid primary key default gen_random_uuid(),
@@ -39,6 +39,7 @@ create table private.console_salary_profiles(
  check(ends_on is null or ends_on>=effective_from)
 );
 create index console_salary_profiles_staff on private.console_salary_profiles(staff_user_id,effective_from desc);
+create unique index console_salary_profiles_one_current on private.console_salary_profiles(staff_user_id) where ends_on is null;
 
 create table private.console_salary_payments(
  id uuid primary key default gen_random_uuid(),
@@ -152,9 +153,10 @@ begin
   if extract(day from v_effective)<>1 or coalesce((p_payload->>'monthly_amount_minor')::bigint,0)<=0 or coalesce(p_payload->>'currency','') not in('GBP','USD','NGN') or not exists(select 1 from public.staff_members sm where sm.user_id=v_staff and sm.active) then return jsonb_build_object('ok',false,'code','invalid_input'); end if;
   select * into v_old from private.console_salary_profiles where id=nullif(p_payload->>'id','')::uuid and ends_on is null;
   if v_old.id is not null then
-   if v_effective<=v_old.effective_from then return jsonb_build_object('ok',false,'code','invalid_input'); end if;
+   if v_effective<=v_old.effective_from or v_effective<=date_trunc('month',now())::date then return jsonb_build_object('ok',false,'code','invalid_input'); end if;
    update private.console_salary_profiles set ends_on=v_effective-1 where id=v_old.id;
   else
+   if v_effective<=date_trunc('month',now())::date then return jsonb_build_object('ok',false,'code','invalid_input'); end if;
    if exists(select 1 from private.console_salary_profiles where staff_user_id=v_staff and ends_on is null) then return jsonb_build_object('ok',false,'code','conflict'); end if;
   end if;
   insert into private.console_salary_profiles(staff_user_id,staff_name,monthly_amount_minor,currency,effective_from,created_by)
