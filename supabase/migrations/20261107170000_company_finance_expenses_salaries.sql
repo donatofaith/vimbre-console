@@ -1,8 +1,15 @@
-alter table private.console_finance_inputs
-  add column if not exists ngn_to_gbp numeric check(ngn_to_gbp>0 and ngn_to_gbp<100000000),
-  drop constraint if exists console_finance_inputs_check;
-alter table private.console_finance_inputs
-  add constraint console_finance_inputs_fx_pair check (((usd_to_gbp is null and ngn_to_gbp is null) or fx_date is not null));
+create table private.console_finance_fx_rates(
+ month date primary key check(extract(day from month)=1),
+ usd_to_gbp numeric check(usd_to_gbp>0 and usd_to_gbp<100),
+ ngn_to_gbp numeric check(ngn_to_gbp>0 and ngn_to_gbp<100000000),
+ fx_date date,
+ updated_by uuid not null references public.staff_members(user_id),
+ updated_at timestamptz not null default now(),
+ version integer not null default 1,
+ check((usd_to_gbp is null and ngn_to_gbp is null) or fx_date is not null)
+);
+alter table private.console_finance_fx_rates enable row level security;
+revoke all on private.console_finance_fx_rates from public,anon,authenticated,service_role,console_backend;
 
 create table private.console_expenses(
  id uuid primary key default gen_random_uuid(),
@@ -108,9 +115,9 @@ begin
  if p_action='save_fx' then
   if (nullif(p_payload->>'usd_to_gbp','') is not null and ((p_payload->>'usd_to_gbp')::numeric<=0 or (p_payload->>'usd_to_gbp')::numeric>=100)) or (nullif(p_payload->>'ngn_to_gbp','') is not null and ((p_payload->>'ngn_to_gbp')::numeric<=0 or (p_payload->>'ngn_to_gbp')::numeric>=100000000)) then return jsonb_build_object('ok',false,'code','invalid_input'); end if;
   if (nullif(p_payload->>'usd_to_gbp','') is not null or nullif(p_payload->>'ngn_to_gbp','') is not null) and nullif(p_payload->>'fx_date','') is null then return jsonb_build_object('ok',false,'code','invalid_input'); end if;
-  insert into private.console_finance_inputs(month,usd_to_gbp,ngn_to_gbp,fx_date,updated_by)
+  insert into private.console_finance_fx_rates(month,usd_to_gbp,ngn_to_gbp,fx_date,updated_by)
   values(v_month,nullif(p_payload->>'usd_to_gbp','')::numeric,nullif(p_payload->>'ngn_to_gbp','')::numeric,nullif(p_payload->>'fx_date','')::date,s.user_id)
-  on conflict(month) do update set usd_to_gbp=excluded.usd_to_gbp,ngn_to_gbp=excluded.ngn_to_gbp,fx_date=excluded.fx_date,updated_by=s.user_id,updated_at=now(),version=private.console_finance_inputs.version+1;
+  on conflict(month) do update set usd_to_gbp=excluded.usd_to_gbp,ngn_to_gbp=excluded.ngn_to_gbp,fx_date=excluded.fx_date,updated_by=s.user_id,updated_at=now(),version=private.console_finance_fx_rates.version+1;
   result:=jsonb_build_object('saved',true,'month',v_month);
  elsif p_action='list' then
   insert into private.console_salary_payments(salary_profile_id,pay_month,amount_minor,currency,due_on,created_by,updated_by)
@@ -119,7 +126,8 @@ begin
   where sp.effective_from<=((v_month+interval '1 month - 1 day')::date) and (sp.ends_on is null or sp.ends_on>=v_month)
   on conflict(salary_profile_id,pay_month) do nothing;
 
-  select usd_to_gbp,ngn_to_gbp into v_usd_rate,v_ngn_rate from private.console_finance_inputs where month=v_month;
+  select usd_to_gbp,ngn_to_gbp into v_usd_rate,v_ngn_rate from private.console_finance_fx_rates where month=v_month;
+  if v_usd_rate is null then select usd_to_gbp into v_usd_rate from private.console_finance_inputs where month=v_month; end if;
   select coalesce(sum(cost),0),count(*),count(*) filter(where cost_is_estimate)
    into v_ai_usd,v_ai_calls,v_ai_estimated
    from public.ai_usage where created_at>=v_month::timestamptz and created_at<(v_month+interval '1 month')::timestamptz and status<>'pending';
@@ -133,7 +141,7 @@ begin
    'expenses',coalesce((select jsonb_agg(jsonb_build_object('id',e.id,'description',e.description,'vendor',e.vendor,'category',e.category,'notes',e.notes,'amount_minor',e.amount_minor,'currency',e.currency,'incurred_on',e.incurred_on,'due_on',e.due_on,'status',e.status,'paid_on',e.paid_on,'payment_reference',e.payment_reference,'receipt_path',e.receipt_path,'created_at',e.created_at,'updated_at',e.updated_at,'gbp_minor',case when e.currency='GBP' then e.amount_minor when e.currency='USD' and v_usd_rate is not null then round(e.amount_minor*v_usd_rate) when e.currency='NGN' and v_ngn_rate is not null then round(e.amount_minor*v_ngn_rate) end) order by e.incurred_on desc,e.created_at desc) from private.console_expenses e where e.incurred_on>=v_month and e.incurred_on<(v_month+interval '1 month')::date), '[]'::jsonb),
    'salary_profiles',coalesce((select jsonb_agg(jsonb_build_object('id',sp.id,'staff_user_id',sp.staff_user_id,'staff_name',sp.staff_name,'monthly_amount_minor',sp.monthly_amount_minor,'currency',sp.currency,'effective_from',sp.effective_from,'ends_on',sp.ends_on) order by sp.staff_name) from private.console_salary_profiles sp where sp.ends_on is null or (sp.effective_from<=(v_month+interval '1 month - 1 day')::date and sp.ends_on>=v_month)), '[]'::jsonb),
    'salary_payments',coalesce((select jsonb_agg(jsonb_build_object('id',p.id,'salary_profile_id',p.salary_profile_id,'pay_month',p.pay_month,'amount_minor',p.amount_minor,'currency',p.currency,'due_on',p.due_on,'status',p.status,'paid_on',p.paid_on,'payment_reference',p.payment_reference,'receipt_path',p.receipt_path,'staff_name',sp.staff_name,'staff_user_id',sp.staff_user_id) order by sp.staff_name) from private.console_salary_payments p join private.console_salary_profiles sp on sp.id=p.salary_profile_id where p.pay_month=v_month), '[]'::jsonb),
-   'ai',jsonb_build_object('customer_usd',v_ai_usd,'customer_calls',v_ai_calls,'estimated_calls',v_ai_estimated,'internal_usd',v_internal_usd,'internal_calls',v_internal_calls,'total_usd',v_ai_usd+v_internal_usd,'gbp_minor',case when v_usd_rate is not null then round((v_ai_usd+v_internal_usd)*100*v_usd_rate) end,'usd_to_gbp',v_usd_rate,'ngn_to_gbp',v_ngn_rate,'fx_date',(select fx_date from private.console_finance_inputs where month=v_month))
+   'ai',jsonb_build_object('customer_usd',v_ai_usd,'customer_calls',v_ai_calls,'estimated_calls',v_ai_estimated,'internal_usd',v_internal_usd,'internal_calls',v_internal_calls,'total_usd',v_ai_usd+v_internal_usd,'gbp_minor',case when v_usd_rate is not null then round((v_ai_usd+v_internal_usd)*100*v_usd_rate) end,'usd_to_gbp',v_usd_rate,'ngn_to_gbp',v_ngn_rate,'fx_date',coalesce((select fx_date from private.console_finance_fx_rates where month=v_month),(select fx_date from private.console_finance_inputs where month=v_month)))
   ) into result;
  elsif p_action='save_expense' then
   v_id:=nullif(p_payload->>'id','')::uuid;
