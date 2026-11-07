@@ -79,6 +79,26 @@ grant execute on function private.console_finance_allowed() to authenticated;
 insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types)
 values('finance-receipts','finance-receipts',false,10485760,array['application/pdf','image/jpeg','image/png','image/webp'])
 on conflict(id) do update set public=false,file_size_limit=10485760,allowed_mime_types=excluded.allowed_mime_types;
+
+-- Existing catch-all Storage policies must explicitly exclude private finance receipts.
+drop policy if exists blog_images_server_insert on storage.objects;
+create policy blog_images_server_insert on storage.objects for insert to anon,authenticated
+ with check(bucket_id not in('blog-images','finance-receipts'));
+drop policy if exists blog_images_server_delete on storage.objects;
+create policy blog_images_server_delete on storage.objects for delete to anon,authenticated
+ using(bucket_id not in('blog-images','finance-receipts'));
+drop policy if exists blog_images_server_update on storage.objects;
+create policy blog_images_server_update on storage.objects for update to anon,authenticated
+ using(bucket_id not in('blog-images','finance-receipts'))
+ with check(bucket_id not in('blog-images','finance-receipts'));
+drop policy if exists validated_upload_required on storage.objects;
+create policy validated_upload_required on storage.objects for insert to anon,authenticated
+ with check(bucket_id <> all(array['role-documents','task-files','capture-originals','chat-attachments','company-logos','member-avatars','finance-receipts']));
+drop policy if exists validated_upload_no_client_overwrite on storage.objects;
+create policy validated_upload_no_client_overwrite on storage.objects for update to anon,authenticated
+ using(bucket_id <> all(array['role-documents','task-files','capture-originals','chat-attachments','company-logos','member-avatars','finance-receipts']))
+ with check(bucket_id <> all(array['role-documents','task-files','capture-originals','chat-attachments','company-logos','member-avatars','finance-receipts']));
+
 create policy finance_receipts_upload on storage.objects for insert to authenticated
  with check(bucket_id='finance-receipts' and private.console_finance_allowed() and (storage.foldername(name))[1]=(select auth.uid())::text);
 create policy finance_receipts_read on storage.objects for select to authenticated
@@ -154,7 +174,7 @@ begin
    return jsonb_build_object('ok',false,'code','invalid_input');
   end if;
   if nullif(p_payload->>'receipt_path','') is not null
-   and left(p_payload->>'receipt_path',length(auth.uid()::text)+1)<>auth.uid()::text||'/'
+   and left(p_payload->>'receipt_path',length(auth.uid()::text)+1)<>(auth.uid()::text||'/')
    and not exists(select 1 from private.console_expenses e where e.id=v_id and e.receipt_path=p_payload->>'receipt_path') then
    return jsonb_build_object('ok',false,'code','invalid_input');
   end if;
