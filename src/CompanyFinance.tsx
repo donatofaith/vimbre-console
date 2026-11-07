@@ -8,9 +8,9 @@ type SalaryProfile={id:string;staff_user_id:string;staff_name:string;monthly_amo
 type SalaryPayment={id:string;salary_profile_id:string;pay_month:string;amount_minor:number;currency:'GBP'|'USD'|'NGN';due_on:string;status:'due'|'paid';paid_on:string|null;payment_reference:string|null;receipt_path:string|null;staff_name:string;staff_user_id:string}
 type FinanceData={month:string;staff:Staff[];expenses:Expense[];salary_profiles:SalaryProfile[];salary_payments:SalaryPayment[];ai:{customer_usd:number;customer_calls:number;estimated_calls:number;internal_usd:number;internal_calls:number;total_usd:number;gbp_minor:number|null;usd_to_gbp:number|null;ngn_to_gbp:number|null;fx_date:string|null}}
 type Props={role:string;initialTab?:'overview'|'expenses'|'salaries'}
-const today=()=>new Date().toLocaleDateString('en-CA')
+const today=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/London',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())
 const currentMonth=()=>today().slice(0,7)
-const nextMonth=()=>{const d=new Date();d.setDate(1);d.setMonth(d.getMonth()+1);return d.toLocaleDateString('en-CA').slice(0,7)+'-01'}
+const nextMonth=()=>{const d=new Date(today()+'T12:00:00Z');d.setUTCDate(1);d.setUTCMonth(d.getUTCMonth()+1);return d.toISOString().slice(0,7)+'-01'}
 const fmt=(minor:number,currency:string)=>new Intl.NumberFormat('en-GB',{style:'currency',currency,maximumFractionDigits:2}).format((minor||0)/100)
 const toMinor=(value:string)=>Math.round(Number(value)*100)
 const categories=[['hosting','Hosting'],['software','Software'],['infrastructure','Infrastructure'],['marketing','Marketing'],['operations','Operations'],['professional_services','Professional services'],['travel','Travel'],['equipment','Equipment'],['other','Other']]
