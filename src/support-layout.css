@@ -52,3 +52,18 @@
 .support-queues button[aria-pressed=true]{background:#eef4fc;border-color:#2563d9;color:#174da8}
 .support-queues strong{font-variant-numeric:tabular-nums}
 .support-welcome>.primary,.support-list-empty>.secondary{margin-top:12px}
+
+.support-conversation-heading h2{margin:2px 0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.support-full-subject{grid-column:1/-1;overflow-wrap:anywhere}
+@media(max-width:900px){
+ .body:has(.support-desk.has-conversation)>header,.support-console:has(.has-conversation)>.page-heading{display:none}
+ .layout .body>main:has(.support-desk.has-conversation){padding:0}
+ .support-desk.has-conversation{border:0;border-radius:0}
+ .support-conversation-heading{padding:8px 12px;gap:8px}
+ .support-conversation-heading h2{-webkit-line-clamp:1}
+ .support-conversation-heading p{margin-top:2px}
+ .support-console .support-bubble{max-width:100%}
+ .support-bubble p{font-size:15px;line-height:1.55}
+ .support-composer{padding:8px 12px max(8px,env(safe-area-inset-bottom));gap:6px}
+ .support-composer textarea{height:64px;min-height:56px;font-size:16px}
+}
