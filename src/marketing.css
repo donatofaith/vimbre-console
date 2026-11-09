@@ -109,3 +109,18 @@
     grid-template-columns: 1fr;
   }
 }
+
+.marketing-footer {
+  justify-content: flex-end;
+  margin-top: 24px;
+}
+.marketing .marketing-publish {
+  background: #2563d9;
+  color: #fff;
+  border: 1px solid #2563d9;
+  border-radius: 8px;
+  padding: 8px 16px;
+}
+@media (max-width: 480px) {
+  .marketing-footer { flex-direction: column; }
+}
