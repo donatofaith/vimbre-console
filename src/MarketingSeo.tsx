@@ -191,35 +191,16 @@ export function MarketingSeo({ role }: { role: string }) {
           <h1 id="page-title" tabIndex={-1}>
             Marketing and SEO
           </h1>
-          <p>
+          {ready && <p>
             {dirty
               ? "Unsaved changes"
               : revision
                 ? "Draft " + revision
                 : "No saved draft"}
             {history[0] ? " · Live revision " + history[0].revision : ""}
-          </p>
+          </p>}
         </div>
-        <div className="marketing-actions">
-          <button
-            disabled={!ready || busy || !dirty}
-            className="secondary"
-            onClick={() =>
-              void run(async () => {
-                await save();
-                setNotice("Draft saved.");
-              })
-            }
-          >
-            Save draft
-          </button>
-          <button
-            disabled={!ready || busy}
-            onClick={() => void run(() => publish())}
-          >
-            {busy ? "Working…" : "Publish"}
-          </button>
-        </div>
+
       </div>
       {error && (
         <p role="alert" className="error">
@@ -242,15 +223,17 @@ export function MarketingSeo({ role }: { role: string }) {
           Retry cache refresh
         </button>
       )}
-      {!ready ? (
+      {!ready ? (!error || busy ? (
+        <p role="status">Loading settings…</p>
+      ) : (
         <button
           className="secondary"
           disabled={busy}
           onClick={() => void run(load)}
         >
-          Reload settings
+          Retry
         </button>
-      ) : (
+      )) : (
         <>
           <nav className="marketing-tabs" aria-label="Marketing sections">
             {[
@@ -921,6 +904,27 @@ export function MarketingSeo({ role }: { role: string }) {
               <p>Scripts are disabled in this preview.</p>
             </section>
           )}
+        <div className="marketing-actions marketing-footer">
+          {dirty && <button
+            disabled={busy}
+            className="secondary"
+            onClick={() =>
+              void run(async () => {
+                await save();
+                setNotice("Draft saved.");
+              })
+            }
+          >
+            Save draft
+          </button>}
+          {!dirty && revision > 0 && revision !== history[0]?.revision && <button
+            className="marketing-publish"
+            disabled={busy}
+            onClick={() => void run(() => publish())}
+          >
+            {busy ? "Publishing…" : "Publish"}
+          </button>}
+        </div>
         </>
       )}
     </section>
