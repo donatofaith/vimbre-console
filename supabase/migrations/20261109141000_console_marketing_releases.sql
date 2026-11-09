@@ -28,8 +28,9 @@ $$;
 alter function private.website_marketing_release() owner to console_backend;
 
 create function public.website_marketing_release() returns jsonb
-language sql stable security invoker set search_path = ''
+language sql stable security definer set search_path = ''
 as $$select private.website_marketing_release()$$;
+alter function public.website_marketing_release() owner to console_backend;
 revoke all on function private.website_marketing_release(), public.website_marketing_release()
   from public, anon, authenticated, service_role;
-grant execute on function private.website_marketing_release(), public.website_marketing_release() to anon;
+grant execute on function public.website_marketing_release() to service_role;
