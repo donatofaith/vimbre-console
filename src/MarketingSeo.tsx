@@ -191,14 +191,6 @@ export function MarketingSeo({ role }: { role: string }) {
           <h1 id="page-title" tabIndex={-1}>
             Marketing and SEO
           </h1>
-          {ready && <p>
-            {dirty
-              ? "Unsaved changes"
-              : revision
-                ? "Draft " + revision
-                : "No saved draft"}
-            {history[0] ? " · Live revision " + history[0].revision : ""}
-          </p>}
         </div>
 
       </div>
@@ -680,7 +672,7 @@ export function MarketingSeo({ role }: { role: string }) {
           )}
           {tab === "Verification" && (
             <section className="card marketing-form">
-              <h2>Site verification</h2>
+              <h2>Property verification</h2>
               {config.verification.map((v, i) => (
                 <div key={i} className="marketing-grid">
                   <Field
@@ -881,7 +873,6 @@ export function MarketingSeo({ role }: { role: string }) {
                   </button>
                 </article>
               ))}
-              <a href="/activity">View staff activity log</a>
             </section>
           )}
           {preview && (
@@ -905,8 +896,8 @@ export function MarketingSeo({ role }: { role: string }) {
             </section>
           )}
         <div className="marketing-actions marketing-footer">
-          {dirty && <button
-            disabled={busy}
+          <button
+            disabled={busy || !dirty}
             className="secondary"
             onClick={() =>
               void run(async () => {
@@ -916,14 +907,14 @@ export function MarketingSeo({ role }: { role: string }) {
             }
           >
             Save draft
-          </button>}
-          {!dirty && revision > 0 && revision !== history[0]?.revision && <button
+          </button>
+          <button
             className="marketing-publish"
-            disabled={busy}
+            disabled={busy || (!dirty && (!revision || revision === history[0]?.revision))}
             onClick={() => void run(() => publish())}
           >
-            {busy ? "Publishing…" : "Publish"}
-          </button>}
+            Publish
+          </button>
         </div>
         </>
       )}
