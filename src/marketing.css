@@ -1,0 +1,111 @@
+.marketing {
+  max-width: 1120px;
+  margin: auto;
+}
+.marketing-heading,
+.marketing-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.marketing-actions,
+.marketing-tabs {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.marketing-tabs {
+  margin: 24px 0;
+}
+.marketing-tabs button[aria-pressed="true"] {
+  background: #eaf2fe;
+  color: #174e9f;
+  border-color: #2f80ed;
+}
+.marketing-form {
+  display: grid;
+  gap: 20px;
+  margin: 20px 0;
+  padding: 24px;
+}
+.marketing-form label,
+.marketing > label {
+  display: grid;
+  gap: 8px;
+}
+.marketing input,
+.marketing textarea,
+.marketing select {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+.marketing input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+}
+.marketing textarea {
+  min-height: 120px;
+  resize: vertical;
+}
+.marketing-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+  align-items: end;
+}
+.marketing-row {
+  margin: 12px 0;
+  padding: 20px;
+}
+.marketing-row p {
+  overflow-wrap: anywhere;
+}
+.marketing iframe {
+  width: 100%;
+  height: 600px;
+  border: 1px solid #d9e2ec;
+  border-radius: 12px;
+  background: white;
+}
+.marketing pre {
+  max-width: 100%;
+  overflow: auto;
+  max-height: 300px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.marketing button {
+  width: auto;
+  min-height: 36px;
+}
+.marketing button:hover {
+  filter: brightness(0.96);
+}
+@media (pointer: coarse) {
+  .marketing button {
+    min-height: 44px;
+  }
+}
+@media (max-width: 600px) {
+  .marketing-form {
+    padding: 16px;
+  }
+  .marketing-row {
+    align-items: flex-start;
+  }
+  .marketing-heading h1 {
+    font-size: 28px;
+  }
+  .marketing-actions {
+    width: 100%;
+  }
+  .marketing-actions button {
+    flex: 1 1 auto;
+  }
+  .marketing-grid {
+    grid-template-columns: 1fr;
+  }
+}
