@@ -43,7 +43,7 @@ do $$declare r text;p text;j jsonb;allowed boolean;begin
  begin delete from public.staff_activity_log;raise exception 'Audit deletable';exception when insufficient_privilege then null;end;
 end $$;
 set local role console_backend;
-do $declare t text;begin
+do $$declare t text;begin
  foreach t in array array['decisions','actions','role_items','captures','capture_items','responsibility_notes']loop
   if has_table_privilege('console_backend','public.'||t,'SELECT')then raise exception 'Content privilege %',t;end if;
  end loop;
