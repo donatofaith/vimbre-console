@@ -28,7 +28,7 @@ The client brief requires its own app/address and gives admin.vimbre.com as the 
 2. Vercel displays the required DNS record. In the Cloudflare zone for vimbre.com, add only that record (typically a CNAME with name admin). Use the actual target supplied by Vercel, not a guessed universal target. Keep DNS only during verification.
 3. Preserve all existing apex/www, MX, TXT and capture records. No nameserver transfer or domain purchase is needed.
 4. Confirm Vercel shows a valid domain and HTTPS certificate, then add the exact Supabase recovery redirect above. A configured DNS record alone does not prove the app/Auth callback works.
-5. Keep Vercel deployment protection where configured. App protection is separate: active staff membership, password, verified MFA, fresh server session and a 30 minute idle timeout. A visitor who knows the URL has no staff access.
+5. Keep Vercel deployment protection where configured. App protection is separate: active staff membership, password, verified MFA, fresh server session and a two hour idle timeout. A visitor who knows the URL has no staff access.
 
 Current inspection: the admin hostname did not resolve and the Vercel team API returned 403 for this connection. No DNS, domain assignment, Auth URL, SMTP or global customer setting has been changed by this delivery. The GitHub-connected Console code can still deploy independently.
 
