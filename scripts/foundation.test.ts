@@ -7,7 +7,10 @@ describe('Console boundary',()=>{
   expect(sql).toContain('create role console_backend nologin noinherit nobypassrls')
   for(const table of ['decisions','actions','role_items','captures','capture_items','responsibility_notes'])expect(sql).not.toMatch(new RegExp('grant[^;]*on public\\.'+table,'i'))
   expect(sql).toContain("identity->>'aal' is distinct from 'aal2'")
-  expect(sql).toContain("interval '30 minutes'")
+  const idleMigration=readFileSync('supabase/migrations/20261112053511_console_two_hour_idle_timeout.sql','utf8')
+  expect(idleMigration).toContain("'private.console_request(text,text,integer)'::regprocedure")
+  expect(idleMigration).toContain("'private.console_stage_one(text,jsonb)'::regprocedure")
+  expect(idleMigration).toContain("'2 hours'")
  })
  it('requires explicit staff and keeps denied audit writes committed',()=>{
   expect(sql).toContain('from public.staff_members where user_id=uid and active')
