@@ -32,7 +32,9 @@ do $$declare r text;p text;j jsonb;allowed boolean;begin
  update public.staff_members set active=false where user_id=current_setting('test.console_user')::uuid;
  if public.console_request('today')->>'code'<>'access_denied' then raise exception 'Suspended staff bypass';end if;
  update public.staff_members set active=true where user_id=current_setting('test.console_user')::uuid;
- update public.staff_console_sessions set last_activity_at=now()-interval '31 minutes' where session_id=current_setting('test.console_session')::uuid;
+ update public.staff_console_sessions set last_activity_at=now()-interval '119 minutes' where session_id=current_setting('test.console_session')::uuid;
+ if public.console_request('self')->>'ok'<>'true' then raise exception 'Active two-hour session expired early';end if;
+ update public.staff_console_sessions set last_activity_at=now()-interval '121 minutes' where session_id=current_setting('test.console_session')::uuid;
  if public.console_request('self')->>'code'<>'session_expired' then raise exception 'Idle bypass';end if;
  update public.staff_console_sessions set last_activity_at=now() where session_id=current_setting('test.console_session')::uuid;
  if public.console_request('self')->>'code'<>'session_expired' then raise exception 'Revoked session reused';end if;
