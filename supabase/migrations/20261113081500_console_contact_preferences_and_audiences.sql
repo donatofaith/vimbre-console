@@ -10,6 +10,10 @@ create table if not exists private.console_contact_preferences(
 );
 revoke all on private.console_contact_preferences from public,anon,authenticated;
 alter table public.console_broadcasts add column if not exists email_enabled boolean not null default false;
+-- Extend only the existing audience choice set; no historical broadcast changes.
+alter table public.console_broadcasts drop constraint if exists console_broadcasts_audience_check;
+alter table public.console_broadcasts add constraint console_broadcasts_audience_check
+ check (audience in ('draft','everyone','admins','plan','company','person','selected'));
 
 create or replace function public.console_contact_preferences(p_action text,p_value text default null)
 returns jsonb language plpgsql security definer set search_path='' as $$
