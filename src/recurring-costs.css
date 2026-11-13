@@ -1,0 +1,16 @@
+
+.finance-recurring{display:grid;gap:18px}
+.finance-recurring-note{background:#f0f6ff;border:1px solid #cee0fa;border-radius:13px;padding:17px 20px;color:#294664;font-size:14px;line-height:1.6;margin:0}
+.finance-recurring-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:18px}
+.finance-recurring-card{display:grid;gap:15px;padding:24px;min-width:0}
+.finance-recurring-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.finance-recurring-top h4{margin:0;font-size:18px;color:#102a43}
+.finance-recurring-top p{margin:5px 0 0;color:#526579}
+.finance-recurring-amount{font-size:28px;color:#112e50}
+.finance-recurring-amount small{font-size:13px;color:#64748b;font-weight:500}
+.finance-recurring-card dl{margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;border-top:1px solid #e2e8f0;padding-top:17px}
+.finance-recurring-card dt{font-size:12px;color:#64748b;margin-bottom:6px}
+.finance-recurring-card dd{margin:0;color:#1e354f;font-size:14px;font-weight:650}
+.finance-recurring-buttons{display:flex;flex-wrap:wrap;gap:10px}
+.finance-recurring-buttons button{flex:1 1 145px;min-height:44px}
+@media(max-width:600px){.finance-recurring-list{grid-template-columns:1fr}.finance-recurring-card{padding:20px}.finance-recurring-card dl{grid-template-columns:1fr 1fr}}
