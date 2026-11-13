@@ -4,6 +4,20 @@ const url=Deno.env.get('SUPABASE_URL')!,anon=Deno.env.get('SUPABASE_ANON_KEY')!
 const origins=new Set(['https://admin.vimbre.com','http://localhost:5173','http://127.0.0.1:5173'])
 const opts={auth:{persistSession:false,autoRefreshToken:false}}
 const digest=async(value:string)=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value)))].map(x=>x.toString(16).padStart(2,'0')).join('')
+// Unlike the browser hint, this check also protects direct Console invitation
+// requests. HIBP receives only the first 5 SHA-1 characters (k-anonymity).
+const breached=async(password:string)=>{
+ try {
+  const data=new Uint8Array(await crypto.subtle.digest('SHA-1',new TextEncoder().encode(password)))
+  const hash=[...data].map(x=>x.toString(16).padStart(2,'0')).join('').toUpperCase()
+  const response=await fetch('https://api.pwnedpasswords.com/range/'+hash.slice(0,5),
+   {headers:{'Add-Padding':'true'},signal:AbortSignal.timeout(8000),redirect:'error'})
+  if(!response.ok)return false
+  return (await response.text()).split(/\r?\n/).some(
+   line=>line.slice(0,35).toUpperCase()===hash.slice(5)&&line[35]===':'&&Number(line.slice(36))>0
+  )
+ } catch { return false } // Fail open when the third-party service is down.
+}
 Deno.serve(async(req:Request)=>{
  const origin=req.headers.get('origin'),headers={'Content-Type':'application/json','Cache-Control':'no-store','Vary':'Origin','Access-Control-Allow-Origin':origin&&origins.has(origin)?origin:'https://admin.vimbre.com','Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'authorization, apikey, content-type, x-client-info, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version'}
  const reply=(status:number,data:unknown)=>new Response(JSON.stringify(data),{status,headers})
@@ -20,6 +34,7 @@ Deno.serve(async(req:Request)=>{
   if(body.action==='accept'){
    if(typeof body.token!=='string'||!/^[a-f0-9]{64}$/.test(body.token)||typeof body.password!=='string'||body.password.length<12||body.password.length>128)return reply(400,{ok:false,code:'invalid_input'})
    const hash=await digest(body.token),invite=await service('lookup',{hash});if(!invite)return reply(400,{ok:false,code:'invitation_unavailable'})
+   if(await breached(body.password))return reply(400,{ok:false,code:'password_exposed'})
    // Auth app metadata is server controlled. The trigger consumes this invitation atomically.
    const {data:created,error}=await admin.auth.admin.createUser({email:invite.email,password:body.password,email_confirm:true,app_metadata:{console_invite_hash:hash}})
    if(error)return reply(400,{ok:false,code:['email_exists','user_already_exists'].includes(error.code||'')?'existing_account':'registration_failed'})
@@ -57,9 +72,22 @@ Deno.serve(async(req:Request)=>{
   }
   if(body.action==='reset_mfa'){
    const data=await call('reset_mfa',{user_id:body.user_id});if(!data?.ok)return reply(400,data)
-   const {data:factors,error:listError}=await admin.auth.admin.mfa.listFactors({userId:data.data.user_id});if(listError)throw Error('Reset failed')
-   for(const factor of factors.factors){const {error}=await admin.auth.admin.mfa.deleteFactor({userId:data.data.user_id,id:factor.id});if(error)throw Error('Reset failed')}
-   const result=await service('reset_finish',{id:data.data.reset_id});return reply(result?.ok?200:503,result?.ok?{ok:true}:{ok:false,code:'reset_failed'})
+   try {
+    const {data:factors,error:listError}=await admin.auth.admin.mfa.listFactors({userId:data.data.user_id})
+    if(listError||!factors)throw Error('Reset failed')
+    for(const factor of factors.factors){
+     const {error}=await admin.auth.admin.mfa.deleteFactor({userId:data.data.user_id,id:factor.id})
+     if(error)throw Error('Reset failed')
+    }
+    const result=await service('reset_finish',{id:data.data.reset_id})
+    if(!result?.ok)throw Error('Reset not completed')
+    return reply(200,{ok:true})
+   } catch {
+    // Never leave a member suspended solely because Supabase Auth failed.
+    // The DB guard accepts only a pending reset created by an authenticated Owner.
+    const restored=await service('reset_abort',{id:data.data.reset_id}).catch(()=>null)
+    return reply(503,{ok:false,code:restored?.ok?'reset_failed':'reset_needs_owner_review'})
+   }
   }
   return reply(400,{ok:false,code:'invalid_input'})
  }catch{return reply(400,{ok:false,code:'request_failed'})}
