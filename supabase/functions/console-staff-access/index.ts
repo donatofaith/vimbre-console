@@ -57,9 +57,22 @@ Deno.serve(async(req:Request)=>{
   }
   if(body.action==='reset_mfa'){
    const data=await call('reset_mfa',{user_id:body.user_id});if(!data?.ok)return reply(400,data)
-   const {data:factors,error:listError}=await admin.auth.admin.mfa.listFactors({userId:data.data.user_id});if(listError)throw Error('Reset failed')
-   for(const factor of factors.factors){const {error}=await admin.auth.admin.mfa.deleteFactor({userId:data.data.user_id,id:factor.id});if(error)throw Error('Reset failed')}
-   const result=await service('reset_finish',{id:data.data.reset_id});return reply(result?.ok?200:503,result?.ok?{ok:true}:{ok:false,code:'reset_failed'})
+   try {
+    const {data:factors,error:listError}=await admin.auth.admin.mfa.listFactors({userId:data.data.user_id})
+    if(listError||!factors)throw Error('Reset failed')
+    for(const factor of factors.factors){
+     const {error}=await admin.auth.admin.mfa.deleteFactor({userId:data.data.user_id,id:factor.id})
+     if(error)throw Error('Reset failed')
+    }
+    const result=await service('reset_finish',{id:data.data.reset_id})
+    if(!result?.ok)throw Error('Reset not completed')
+    return reply(200,{ok:true})
+   } catch {
+    // Never leave a member suspended solely because Supabase Auth failed.
+    // The DB guard accepts only a pending reset created by an authenticated Owner.
+    const restored=await service('reset_abort',{id:data.data.reset_id}).catch(()=>null)
+    return reply(503,{ok:false,code:restored?.ok?'reset_failed':'reset_needs_owner_review'})
+   }
   }
   return reply(400,{ok:false,code:'invalid_input'})
  }catch{return reply(400,{ok:false,code:'request_failed'})}

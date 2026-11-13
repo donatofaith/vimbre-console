@@ -5,6 +5,7 @@ import { supabase } from './api'
 import { ConsoleBrand } from './ConsoleBrand'
 import { Verify } from './Verify'
 import { clearRecovery, hasRecovery, passwordProblem, rememberRecovery } from './recovery-utils'
+import { checkPasswordExposure } from './password-exposure'
 
 export function PasswordRequest() {
   const [email, setEmail] = useState(''), [busy, setBusy] = useState(false), [sent, setSent] = useState(false), [error, setError] = useState('')
@@ -68,6 +69,10 @@ export function PasswordReset() {
     if (problem) { setError(problem); return }
     pending.current = true; setBusy(true); setError('')
     try {
+      if ((await checkPasswordExposure(password)) === 'compromised') {
+        setError('This password was found in a data breach. Choose another password.')
+        return
+      }
       const session = await supabase.auth.getSession()
       if (!session.data.session || !await hasRecovery(session.data.session.access_token)) { setPhase('invalid'); return }
       const assurance = await supabase.auth.mfa.getAuthenticatorAssuranceLevel()
