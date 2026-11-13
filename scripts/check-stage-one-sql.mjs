@@ -14,7 +14,7 @@ grant usage on schema auth to authenticated;grant execute on function auth.uid()
 for(const p of ['20261022060908_console_foundation.sql','20261023090000_console_staff_management.sql','20261023120000_stage_one_workflows.sql','20261024000200_stage_one_rpc_invoker_permissions.sql'])await db.exec(fs.readFileSync('supabase/migrations/'+p,'utf8'))
 for(const file of ['01_stage_one_delivery.sql','02_stage_one_delivery.sql','03_stage_one_delivery.sql'])await db.exec(fs.readFileSync('supabase/proposals/'+file,'utf8'))
 // Validate each new Console marketing migration in a real isolated PostgreSQL runtime.
-for(const file of ['20261113081500_console_contact_preferences_and_audiences.sql','20261113090000_console_marketing_mail_queue.sql']){
+for(const file of ['20261113081500_console_contact_preferences_and_audiences.sql','20261113090000_console_marketing_mail_queue.sql','20261113114000_console_selected_recipient_validation.sql','20261113095500_console_selected_recipient_validation.sql']){
  await db.exec(fs.readFileSync('supabase/migrations/'+file,'utf8'))
 }
 console.log('All migration statements compile in isolated PostgreSQL.')
@@ -29,6 +29,13 @@ const chosen=(await db.query("select id from public.profiles limit 1")).rows[0].
 let selection=await rpc('people',{query:'Person'});
 assert(selection.ok&&Array.isArray(selection.data),'Owner can load recipient directory');
 assert(selection.data.length>0,'Recipient directory is populated');
+const fixtureRecipients=(await db.query('select id from public.profiles order by id limit 2')).rows.map(r=>r.id);
+const realFormDraft={id:crypto.randomUUID(),title:'Testing messages to user',body:'Testing messages to users',message_type:'announcement',audience:'selected',audience_value:fixtureRecipients.join(','),link:'/app/my-day',expires_at:'',status:'draft',revision:1,email_enabled:true,ticket_id:null};
+const selectedRegex='^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}(,[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}){0,99}$';
+const realFormSave=await rpc('save',realFormDraft);
+assert(realFormSave.ok,'Full selected-audience draft should save: '+JSON.stringify(realFormSave));
+assert((await db.query('select count(*)::int total from private.console_user_notifications where source_id=$1',[realFormDraft.id])).rows[0].total===0,'Saving a draft does not notify customers');
+assert((await db.query('select count(*)::int total from private.console_marketing_email_queue where broadcast_id=$1',[realFormDraft.id])).rows[0].total===0,'Saving a draft does not enqueue marketing mail');
 const selectedId=crypto.randomUUID();
 let selectedSave=await rpc('save',{id:selectedId,title:'Hello {first_name}',body:'Test update',audience:'selected',audience_value:chosen,message_type:'product_update',link:'/app/my-day',email_enabled:true});
 assert(selectedSave.ok,'Save selected audience');
