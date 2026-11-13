@@ -119,6 +119,7 @@ export function MessagesPage({role}:{role:string}){
   if(pending.current||((action==='preview'||action==='save')&&!form.current?.reportValidity()))return
   if((action==='preview'||action==='save')&&draft.audience==='selected'&&!selectedIds.length){setError('Select at least one person.');return}
   if((action==='preview'||action==='save')&&draft.audience==='company'&&!draft.audience_value){setError('Choose a company first.');return}
+  if((action==='preview'||action==='save')&&draft.audience==='person'&&!draft.audience_value){setError('Choose a person first.');return}
   pending.current=true;setBusy(true);setError('');setNotice('')
   try{
    if(action==='save'){await save();setNotice('Draft saved. Nobody has been notified.');return}
