@@ -71,6 +71,7 @@ begin
   return jsonb_build_object('ok',true,'data',to_jsonb(rec));
  elsif p_action='record_payment' then
   if not rec.active then return jsonb_build_object('ok',false,'code','conflict');end if;
+  if rec.next_due_on>(now() at time zone 'UTC')::date+14 then return jsonb_build_object('ok',false,'code','not_due');end if;
   target_month:=rec.next_due_on;
   if exists(select 1 from private.console_recurring_expense_payments where recurring_id=rid and scheduled_for=target_month)
    then return jsonb_build_object('ok',false,'code','conflict');end if;
