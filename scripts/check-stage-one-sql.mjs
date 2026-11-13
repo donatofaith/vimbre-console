@@ -32,8 +32,6 @@ assert(selection.data.length>0,'Recipient directory is populated');
 const fixtureRecipients=(await db.query('select id from public.profiles order by id limit 2')).rows.map(r=>r.id);
 const realFormDraft={id:crypto.randomUUID(),title:'Testing messages to user',body:'Testing messages to users',message_type:'announcement',audience:'selected',audience_value:fixtureRecipients.join(','),link:'/app/my-day',expires_at:'',status:'draft',revision:1,email_enabled:true,ticket_id:null};
 const selectedRegex='^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}(,[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}){0,99}$';
-const validation=await db.query('select $1::text ~* $2::text as allowed, $3::text ~ $4::text as allowed_link',[realFormDraft.audience_value,selectedRegex,realFormDraft.link,'^/app/']);
-console.log('Selected draft regexp:',JSON.stringify({checks:validation.rows[0],length:realFormDraft.audience_value.length,parts:realFormDraft.audience_value.split(',').length,first:realFormDraft.audience_value.slice(0,40),last:realFormDraft.audience_value.slice(-40)}));
 const realFormSave=await rpc('save',realFormDraft);
 assert(realFormSave.ok,'Full selected-audience draft should save: '+JSON.stringify(realFormSave));
 assert((await db.query('select count(*)::int total from private.console_user_notifications where source_id=$1',[realFormDraft.id])).rows[0].total===0,'Saving a draft does not notify customers');
