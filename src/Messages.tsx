@@ -75,12 +75,12 @@ export function MessagesPage({role}:{role:string}){
  }
  async function save(){
   const result=await call('save',{...draft,ticket_id:new URLSearchParams(location.search).get('ticket')})
-  if(!result.ok||!result.data)throw Error(result.code||'unavailable')
+  if(!result.ok||!result.data)throw Error(result.code==='invalid_input'?'The draft was not saved. Check the recipient selection, message fields and button link.':result.code||'unavailable')
   setDraft(result.data as Draft);setRevision(i=>i+1)
   return result.data as Draft
  }
  async function act(action:'save'|'preview'|'test'|'send'|'cancel',target=draft){
-  if(pending.current||((action==='preview'||action==='test')&&!form.current?.reportValidity()))return
+  if(pending.current||((action==='preview'||action==='test'||action==='save')&&!form.current?.reportValidity()))return
   if((action==='preview'||action==='test'||action==='save')&&draft.audience==='selected'&&!selectedIds.length){setError('Select at least one person.');return}
   pending.current=true;setBusy(true);setError('');setNotice('')
   try{
@@ -129,7 +129,7 @@ export function MessagesPage({role}:{role:string}){
     <label>Expires at<input type="datetime-local" disabled={busy||locked} value={draft.expires_at?new Date(Date.parse(draft.expires_at)-new Date(draft.expires_at).getTimezoneOffset()*60000).toISOString().slice(0,16):''} onChange={e=>edit('expires_at',e.target.value?new Date(e.target.value).toISOString():'')}/></label>
     {role==='owner'&&<label className="message-email-option"><input type="checkbox" checked={Boolean(draft.email_enabled)} disabled={busy||locked} onChange={e=>edit('email_enabled',e.target.checked)}/><span><strong>Also email subscribed recipients</strong><small>Only people who explicitly opted in will receive a Brevo email. Every email includes an Unsubscribe link.</small></span></label>}
     <div className="preview"><small>Preview · {selectedPerson?'for '+selectedPerson.full_name:'sample recipient'}</small><strong>{previewTitle}</strong><p>{previewBody}</p></div>
-    <button className="primary" disabled={busy||locked}>Save draft</button><p className="message-save-help">Saving a draft does not notify anyone. You can review recipients and confirm the send separately.</p>
+    <button className="primary" disabled={busy||locked}>Save draft</button><p className="message-save-explanation">Saving keeps this message private in the Console. It does not notify or email any customers. Use Review recipients, then Confirm send when you are ready.</p><p className="message-save-help">Saving a draft does not notify anyone. You can review recipients and confirm the send separately.</p>
     {role!=='growth'&&<><button type="button" className="secondary" disabled={busy||locked||!draft.title||!draft.body} onClick={()=>void act('test')}>Preview a test message</button>
     <label>Send at<input type="datetime-local" disabled={busy||locked} value={schedule} onChange={e=>{setSchedule(e.target.value);setConfirmation(null)}}/></label>
     <button type="button" className="secondary" disabled={busy||locked||!draft.title||!draft.body} onClick={()=>void act('preview')}>Review recipients</button></>}
