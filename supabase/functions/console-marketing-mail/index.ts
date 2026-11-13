@@ -1,5 +1,6 @@
 import {createClient} from '@supabase/supabase-js'
 
+type DeliveryEvent={event?:string;email?:string;'message-id'?:string;messageId?:string;tags?:unknown;tag?:unknown;reason?:string;ts_event?:number;ts?:number}
 type Mail={id:string;lease:string;email:string;first_name:string;company_name:string;title:string;body:string;link:string;unsubscribe_token:string}
 const url=Deno.env.get('SUPABASE_URL')||''
 const secret=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')||''
@@ -21,11 +22,75 @@ async function unsubscribe(req:Request,token:string){
  return response(html('You are unsubscribed from Vimbre marketing emails.'))
 }
 async function hash(token:string){const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token));return [...new Uint8Array(digest)].map(n=>n.toString(16).padStart(2,'0')).join('')}
-async function call(action:'claim'|'finish',digest:string,id?:string,lease?:string,status?:'accepted'|'failed'){
+async function call(action:'claim',digest:string,id?:string,lease?:string,status?:'accepted'|'failed'){
  const {data,error}=await service.rpc('console_marketing_mail_service',{p_action:action,p_hash:digest,p_id:id??null,p_lease:lease??null,p_status:status??null})
  if(error)throw Error('Mail service unavailable')
  return data
 }
+
+const eventStatus=(value:string)=>({hardbounce:'hard_bounce',softbounce:'soft_bounce',delivered:'delivered',deferred:'deferred',blocked:'blocked',invalid:'invalid',error:'error',spam:'spam'} as Record<string,string>)[value.toLowerCase().replace(/[^a-z]/g,'')]||''
+function queueIdFromTags(value:unknown){
+ let tags=value
+ if(typeof tags==='string'){try{tags=JSON.parse(tags)}catch{tags=[tags]}}
+ if(!Array.isArray(tags))return null
+ const found=tags.find(x=>typeof x==='string'&&/^vimbre-q-[0-9a-f-]{36}$/i.test(x))
+ return typeof found==='string'?found.slice(9):null
+}
+async function deliveryWebhook(req:Request){
+ const token=req.headers.get('X-Vimbre-Webhook-Token')
+ if(!valid(token))return new Response(null,{status:401})
+ const raw=await req.text()
+ if(raw.length>60000)return new Response(null,{status:413})
+ let parsed:unknown
+ try{parsed=JSON.parse(raw)}catch{return new Response(null,{status:400})}
+ const items=Array.isArray(parsed)?parsed:[parsed]
+ if(items.length>100)return new Response(null,{status:413})
+ try{
+  for(const value of items){
+   if(!value||typeof value!=='object')continue
+   const e=value as DeliveryEvent
+   const status=eventStatus(e.event||'')
+   if(!status||typeof e.email!=='string')continue
+   const queueId=queueIdFromTags(e.tags??e.tag)
+   const messageId=typeof e['message-id']==='string'?e['message-id']:typeof e.messageId==='string'?e.messageId:null
+   if(!messageId&&!queueId)continue
+   const time=Number.isFinite(e.ts_event)?e.ts_event:Number.isFinite(e.ts)?e.ts:null
+   const {data,error}=await service.rpc('console_brevo_delivery_event',{
+    p_token:token,p_queue_id:queueId,p_message_id:messageId,p_email:e.email,
+    p_event:status,p_reason:typeof e.reason==='string'?e.reason:null,
+    p_event_at:time===null?null:new Date(time*1000).toISOString()
+   })
+   if(error||(!data?.ok&&data?.code!=='unmatched'))throw Error('Delivery event could not be recorded')
+  }
+  return new Response(null,{status:204,headers:{'Cache-Control':'no-store'}})
+ }catch{return new Response(null,{status:503})}
+}
+async function configureWebhook(req:Request,token:string){
+ const {data:hookToken,error}=await service.rpc('console_brevo_delivery_setup',{p_bootstrap:token})
+ if(error||!valid(hookToken))return new Response(null,{status:403})
+ const webhookUrl=new URL(req.url).origin+new URL(req.url).pathname
+ const headers={'api-key':key,'Content-Type':'application/json'}
+ const listing=await fetch('https://api.brevo.com/v3/webhooks?type=transactional&limit=100',{headers,signal:AbortSignal.timeout(15000)})
+ if(!listing.ok)return new Response(null,{status:502})
+ const body=await listing.json()
+ const existing=Array.isArray(body.webhooks)?body.webhooks:[]
+ if(existing.some((w:{url?:string;type?:string})=>w.url===webhookUrl&&w.type==='transactional'))
+  return new Response(JSON.stringify({ok:true,already_present:true}),{headers:{'Content-Type':'application/json'}})
+ const created=await fetch('https://api.brevo.com/v3/webhooks',{
+  method:'POST',headers,signal:AbortSignal.timeout(15000),
+  body:JSON.stringify({url:webhookUrl,type:'transactional',
+   description:'Vimbre transactional email delivery events',
+   events:['delivered','hardBounce','softBounce','blocked','invalid','deferred','spam'],
+   headers:[{name:'X-Vimbre-Webhook-Token',value:hookToken}]})
+ })
+ if(!created.ok)return new Response(null,{status:502})
+ return new Response(JSON.stringify({ok:true,registered:true}),{headers:{'Content-Type':'application/json'}})
+}
+async function finishMail(hash:string,m:Mail,status:'accepted'|'failed',providerId:string|null){
+ const {data,error}=await service.rpc('console_marketing_mail_finish',{p_hash:hash,p_id:m.id,p_lease:m.lease,p_status:status,p_message_id:providerId})
+ if(error||!data?.ok)throw Error('Mail result could not be saved')
+}
+
 Deno.serve(async req=>{
  const reqUrl=new URL(req.url),token=reqUrl.searchParams.get('unsubscribe')
  if(token!==null){
@@ -33,29 +98,31 @@ Deno.serve(async req=>{
   try{return await unsubscribe(req,token!)}catch{return response(html('We could not update your preference. Please try again.'),503)}
  }
  if(req.method!=='POST')return new Response(null,{status:405})
+ if(req.headers.has('X-Vimbre-Webhook-Token'))return deliveryWebhook(req)
  const presented=/^Bearer ([a-f0-9]{64})$/.exec(req.headers.get('Authorization')||'')?.[1]
  if(!presented)return new Response(null,{status:401})
  if(!key||!sender||!secret)return new Response(null,{status:503})
  const digest=await hash(presented)
  try{
+  if(reqUrl.searchParams.get('setup')==='1')return await configureWebhook(req,presented)
   for(let n=0;n<10;n++){
    const m=await call('claim',digest) as Mail|null
    if(!m)break
    const unsubscribeUrl='https://'+reqUrl.host+reqUrl.pathname+'?unsubscribe='+m.unsubscribe_token
    const content='Hello '+first(m.first_name)+',\n\n'+m.body+'\n\nView in Vimbre: https://vimbre.com'+m.link+'\n\nUnsubscribe from Vimbre marketing emails: '+unsubscribeUrl
-   let accepted=false
+   let accepted=false,providerId:string|null=null
    try{
     const result=await fetch('https://api.brevo.com/v3/smtp/email',{
      method:'POST',headers:{'Content-Type':'application/json','api-key':key},
      body:JSON.stringify({
-       sender:{email:sender,name:'Vimbre'},to:[{email:m.email}],
+       sender:{email:sender,name:'Vimbre'},to:[{email:m.email}],tags:['vimbre-q-'+m.id],
        subject:m.title,textContent:content,
        headers:{idempotencyKey:m.id}
      }),signal:AbortSignal.timeout(15000),redirect:'error'
     })
-    accepted=result.ok
+    if(result.ok){const response=await result.json() as {messageId?:unknown};providerId=typeof response.messageId==='string'?response.messageId:null;accepted=Boolean(providerId)}
    }catch{/* Unknown delivery outcome: do not automatically resend. */}
-   await call('finish',digest,m.id,m.lease,accepted?'accepted':'failed')
+   await finishMail(digest,m,accepted?'accepted':'failed',providerId)
   }
   return new Response(null,{status:204,headers:{'Cache-Control':'no-store'}})
  }catch{return new Response(null,{status:503,headers:{'Cache-Control':'no-store'}})}
