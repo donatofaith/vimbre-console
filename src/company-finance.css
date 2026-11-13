@@ -3,3 +3,32 @@
 .finance-payment-proof{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:14px 0}.finance-payment-proof label{display:grid;gap:6px;font-size:12px;font-weight:600}.finance-payment-proof input{width:100%;min-width:0;border:1px solid var(--border);border-radius:8px;padding:9px;min-height:42px;font:inherit}@media(max-width:700px){.finance-payment-proof{grid-template-columns:1fr}}
 
 .finance-salary-tabs{margin-top:4px}.finance-payment-entry{display:grid;grid-template-columns:repeat(2,minmax(0,1fr)) auto;gap:12px;align-items:end;padding:10px 4px}.finance-payment-entry label{display:grid;gap:6px;font-size:12px;font-weight:600}.finance-payment-entry input{width:100%;min-width:0;border:1px solid var(--border);border-radius:8px;padding:9px;min-height:42px;font:inherit}.finance-payment-entry button{min-height:42px;white-space:nowrap}@media(max-width:700px){.finance-payment-entry{grid-template-columns:1fr}.finance-payment-entry button{width:100%}}
+
+/* Readable original-currency expense records, especially on narrow screens. */
+.finance-expense-history>.finance-card-heading{align-items:flex-start}
+.finance-expense-history>.finance-card-heading p{margin:7px 0 0;color:#64748b;font-size:13px;line-height:1.6}
+.finance-expense-history>.finance-card-heading>strong{white-space:nowrap}
+.finance-expense-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:16px;margin-top:20px}
+.finance-expense-item{display:grid;align-content:start;gap:16px;border:1px solid #dce6f1;border-radius:15px;background:#fff;padding:22px;min-width:0;box-shadow:0 4px 16px rgb(23 51 92 / .045)}
+.finance-expense-top{display:flex;gap:16px;align-items:flex-start;justify-content:space-between}
+.finance-expense-title{display:block;color:#102a43;font-size:17px;line-height:1.35;overflow-wrap:anywhere}
+.finance-expense-top p{margin:5px 0 0;color:#64748b;font-size:13px}
+.finance-expense-amount{color:#102a43;font-size:28px;font-weight:750;letter-spacing:-.025em}
+.finance-expense-amount small{display:block;margin-top:7px;color:#536a82;font-size:12px;line-height:1.5;font-weight:450;letter-spacing:0}
+.finance-expense-details{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:0;padding-top:17px;border-top:1px solid #e6edf5}
+.finance-expense-details div{min-width:0}
+.finance-expense-details dt{color:#64748b;font-size:12px}
+.finance-expense-details dd{margin:6px 0 0;color:#263b54;font-weight:580;font-size:14px;overflow-wrap:anywhere}
+.finance-expense-details .finance-expense-notes{grid-column:1/-1}
+.finance-expense-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:auto;padding-top:10px}
+.finance-expense-actions button{min-height:42px;font-size:13px}
+.finance-fx-source{background:#eaf4ff;border:1px solid #cddff8;padding:13px 16px;border-radius:10px;color:#234c7a;line-height:1.6}
+.finance-fx>button{justify-self:start}
+@media(max-width:700px){
+ .finance-expense-list{grid-template-columns:1fr}
+ .finance-expense-item{padding:18px}
+ .finance-expense-history>.finance-card-heading{flex-direction:column;align-items:flex-start}
+ .finance-expense-history>.finance-card-heading>strong{white-space:normal}
+ .finance-expense-amount{font-size:25px}
+ .finance-fx>button{width:100%}
+}
