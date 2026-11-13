@@ -32,6 +32,8 @@ assert(selection.data.length>0,'Recipient directory is populated');
 const selectedId=crypto.randomUUID();
 let selectedSave=await rpc('save',{id:selectedId,title:'Hello {first_name}',body:'Test update',audience:'selected',audience_value:chosen,message_type:'product_update',link:'/app/my-day',email_enabled:true});
 assert(selectedSave.ok,'Save selected audience');
+const history=await rpc('list');assert(history.ok&&Array.isArray(history.data),'Message history must load without SQLSTATE 42702 (ambiguous created_at)');
+assert(history.data.some(row=>row.id===selectedId),'Newly saved broadcast appears in history');
 let selectedPreview=await rpc('preview',{id:selectedId});
 assert(selectedPreview.ok&&selectedPreview.data.count===1,'Selected recipient count');
 assert(selectedPreview.data.email_count===0,'Unknown email consent must never be treated as opt in');
