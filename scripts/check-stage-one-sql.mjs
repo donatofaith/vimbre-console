@@ -13,8 +13,9 @@ grant usage on schema auth to authenticated;grant execute on function auth.uid()
 `)
 for(const p of ['20261022060908_console_foundation.sql','20261023090000_console_staff_management.sql','20261023120000_stage_one_workflows.sql','20261024000200_stage_one_rpc_invoker_permissions.sql'])await db.exec(fs.readFileSync('supabase/migrations/'+p,'utf8'))
 for(const file of ['01_stage_one_delivery.sql','02_stage_one_delivery.sql','03_stage_one_delivery.sql'])await db.exec(fs.readFileSync('supabase/proposals/'+file,'utf8'))
+await db.exec('create table if not exists private.member_profiles(user_id uuid primary key,display_name text)')
 // Validate each new Console marketing migration in a real isolated PostgreSQL runtime.
-for(const file of ['20261113081500_console_contact_preferences_and_audiences.sql','20261113090000_console_marketing_mail_queue.sql','20261113114000_console_selected_recipient_validation.sql','20261113095500_console_selected_recipient_validation.sql']){
+for(const file of ['20261113081500_console_contact_preferences_and_audiences.sql','20261113090000_console_marketing_mail_queue.sql','20261113114000_console_selected_recipient_validation.sql','20261113095500_console_selected_recipient_validation.sql','20261113150000_console_correct_personalized_names_and_legacy_routes.sql']){
  await db.exec(fs.readFileSync('supabase/migrations/'+file,'utf8'))
 }
 console.log('All migration statements compile in isolated PostgreSQL.')
@@ -29,6 +30,11 @@ const chosen=(await db.query("select id from public.profiles limit 1")).rows[0].
 let selection=await rpc('people',{query:'Person'});
 assert(selection.ok&&Array.isArray(selection.data),'Owner can load recipient directory');
 assert(selection.data.length>0,'Recipient directory is populated');
+const fixtureId=selection.data[0].id
+await db.query('insert into private.member_profiles(user_id,display_name) values($1,$2)',[fixtureId,'Alison Fixture'])
+const displayPeople=await rpc('people',{query:'Alison'})
+assert(displayPeople.ok&&displayPeople.data.some(person=>person.id===fixtureId&&person.full_name==='Alison Fixture'),'Recipient search uses the current display name')
+
 const fixtureRecipients=(await db.query('select id from public.profiles order by id limit 2')).rows.map(r=>r.id);
 const realFormDraft={id:crypto.randomUUID(),title:'Testing messages to user',body:'Testing messages to users',message_type:'announcement',audience:'selected',audience_value:fixtureRecipients.join(','),link:'/app/my-day',expires_at:'',status:'draft',revision:1,email_enabled:true,ticket_id:null};
 const selectedRegex='^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}(,[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}){0,99}$';
@@ -36,6 +42,8 @@ const realFormSave=await rpc('save',realFormDraft);
 assert(realFormSave.ok,'Full selected-audience draft should save: '+JSON.stringify(realFormSave));
 assert((await db.query('select count(*)::int total from private.console_user_notifications where source_id=$1',[realFormDraft.id])).rows[0].total===0,'Saving a draft does not notify customers');
 assert((await db.query('select count(*)::int total from private.console_marketing_email_queue where broadcast_id=$1',[realFormDraft.id])).rows[0].total===0,'Saving a draft does not enqueue marketing mail');
+const visibleName=(await db.query("select first_name from private.console_audience('person',$1)",[fixtureId])).rows[0].first_name
+assert(visibleName==='Alison','Delivery uses Alison from the displayed name rather than stale profile name')
 const selectedId=crypto.randomUUID();
 let selectedSave=await rpc('save',{id:selectedId,title:'Hello {first_name}',body:'Test update',audience:'selected',audience_value:chosen,message_type:'product_update',link:'/app/my-day',email_enabled:true});
 assert(selectedSave.ok,'Save selected audience');
@@ -60,4 +68,14 @@ await db.exec(`update public.staff_members set role='finance' where user_id='${u
 console.log('Scheduled delivery waits, Support retry creates one reply and one email job, and Finance cannot read tickets.')
 let today=(await db.query('select public.console_today() result')).rows[0].result;assert(today.ok&&!Object.hasOwn(today.data,'tickets_waiting')&&!Object.hasOwn(today.data,'active_companies'),'Finance Today projection');await db.exec(`update public.staff_members set role='support' where user_id='${u}'`);today=(await db.query('select public.console_today() result')).rows[0].result;assert(today.ok&&!Object.hasOwn(today.data,'monthly_billing')&&!Object.hasOwn(today.data,'active_companies'),'Support Today projection');console.log('Today tiles respect page-level finance, Support and company-health permissions.');
 const growthUser=crypto.randomUUID(),growthDraft=crypto.randomUUID();await db.query("insert into auth.users(id,email,email_confirmed_at)values($1,'growth@example.invalid',now())",[growthUser]);await db.query("insert into public.staff_members(user_id,full_name,role)values($1,'Growth writer','growth')",[growthUser]);await db.query("insert into public.console_broadcasts(id,title,body,audience,audience_value,created_by)values($1,'Growth draft','Owner approved','person',$2,$3)",[growthDraft,person,growthUser]);await db.exec(`update public.staff_members set role='owner' where user_id='${u}'`);const growthCount=(await rpc('preview',{id:growthDraft})).data;r=await rpc('send',{id:growthDraft,...growthCount});assert(r.ok,'Owner confirms Growth draft');assert((await db.query('select count(*)::int n from private.console_user_notifications where source_id=$1',[growthDraft])).rows[0].n===1,'Delivery checks confirming Owner, not draft author');console.log('Owner-confirmed Growth drafts deliver using the confirming sender permissions.');
+// Historical notifications: repair unread token text without changing read receipts
+// or delivering extra notifications. This fixture remains isolated in PGlite.
+const oldRow=(await db.query("select id,recipient_id,company_id from private.console_user_notifications where source_id=$1 limit 1",[id])).rows[0]
+await db.query("update private.console_user_notifications set title=$1,body=$2 where id=$3",["Hello {first_name}","An update for {company_name}",oldRow.id])
+const beforeMigration=(await db.query("select count(*)::int n from private.console_user_notifications")).rows[0].n
+await db.exec(fs.readFileSync('supabase/migrations/20261113151500_console_repersonalize_unread_announcements.sql','utf8'))
+const repaired=(await db.query("select title,body,read_at from private.console_user_notifications where id=$1",[oldRow.id])).rows[0]
+assert(!repaired.title.includes('{first_name}')&&!repaired.body.includes('{company_name}'),'Unread announcement placeholders repaired')
+assert((await db.query("select count(*)::int n from private.console_user_notifications")).rows[0].n===beforeMigration,'No historical notifications resent')
+console.log('Unread historic announcement personalisation migration preserves delivery counts.')
 await db.close()
