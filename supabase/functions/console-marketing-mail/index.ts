@@ -94,6 +94,26 @@ async function configureWebhook(req:Request,token:string){
  if(!created.ok){let info:unknown;try{info=await created.json()}catch{};const safe=info&&typeof info==='object'?info as {code?:string;message?:string}:{};console.error('Brevo webhook creation failure',created.status,String(safe.code||'unknown').slice(0,80),String(safe.message||'').slice(0,180));return new Response(null,{status:502})}
  return new Response(JSON.stringify({ok:true,registered:true}),{headers:{'Content-Type':'application/json'}})
 }
+async function diagnoseDelivery(req:Request,token:string){
+ // Internal-only investigation endpoint. Authentication is verified against
+ // the encrypted dispatch secret; no API keys, email addresses or IDs are returned.
+ const {error}=await service.rpc('console_brevo_delivery_setup',{p_bootstrap:token})
+ if(error)return new Response(null,{status:403})
+ const email=new URL(req.url).searchParams.get('email')||''
+ if(email.length>254||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return new Response(null,{status:400})
+ const query=new URLSearchParams({email,days:'2',limit:'100'})
+ const report=await fetch('https://api.brevo.com/v3/smtp/statistics/events?'+query.toString(),{
+  headers:{'api-key':key},signal:AbortSignal.timeout(15000)
+ })
+ if(!report.ok)return new Response(JSON.stringify({ok:false,provider_status:report.status}),{status:502,headers:{'Content-Type':'application/json'}})
+ const data=await report.json() as {events?:Array<{event?:string;date?:string;reason?:string}>}
+ const events=(Array.isArray(data.events)?data.events:[]).map(e=>({
+  event:typeof e.event==='string'?e.event.slice(0,50):'unknown',
+  date:typeof e.date==='string'?e.date.slice(0,35):null,
+  reason:typeof e.reason==='string'?e.reason.slice(0,250):null
+ }))
+ return new Response(JSON.stringify({ok:true,events}),{headers:{'Content-Type':'application/json','Cache-Control':'no-store'}})
+}
 async function finishMail(hash:string,m:Mail,status:'accepted'|'failed',providerId:string|null){
  const {data,error}=await service.rpc('console_marketing_mail_finish',{p_hash:hash,p_id:m.id,p_lease:m.lease,p_status:status,p_message_id:providerId})
  if(error||!data?.ok)throw Error('Mail result could not be saved')
@@ -113,6 +133,7 @@ Deno.serve(async req=>{
  const digest=await hash(presented)
  try{
   if(reqUrl.searchParams.get('setup')==='1')return await configureWebhook(req,presented)
+  if(reqUrl.searchParams.get('diagnose')==='1')return await diagnoseDelivery(req,presented)
   for(let n=0;n<10;n++){
    const m=await call('claim',digest) as Mail|null
    if(!m)break
