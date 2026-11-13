@@ -29,6 +29,14 @@ const chosen=(await db.query("select id from public.profiles limit 1")).rows[0].
 let selection=await rpc('people',{query:'Person'});
 assert(selection.ok&&Array.isArray(selection.data),'Owner can load recipient directory');
 assert(selection.data.length>0,'Recipient directory is populated');
+// Regression: the real Console sends the complete form payload for a two-person,
+// email-enabled draft. Saving it must not send notifications or marketing email.
+const fixtureRecipients=(await db.query('select id from public.profiles order by id limit 2')).rows.map(r=>r.id);
+const realFormDraft={id:crypto.randomUUID(),title:'Testing messages to user',body:'Testing messages to users',message_type:'announcement',audience:'selected',audience_value:fixtureRecipients.join(','),link:'/app/my-day',expires_at:'',status:'draft',revision:1,email_enabled:true,ticket_id:null};
+const realFormSave=await rpc('save',realFormDraft);
+assert(realFormSave.ok,'Full selected-audience draft should save: '+JSON.stringify(realFormSave));
+assert((await db.query('select count(*)::int total from private.console_user_notifications where source_id=$1',[realFormDraft.id])).rows[0].total===0,'Saving a draft does not notify customers');
+assert((await db.query('select count(*)::int total from private.console_marketing_email_queue where broadcast_id=$1',[realFormDraft.id])).rows[0].total===0,'Saving a draft does not enqueue marketing mail');
 const selectedId=crypto.randomUUID();
 let selectedSave=await rpc('save',{id:selectedId,title:'Hello {first_name}',body:'Test update',audience:'selected',audience_value:chosen,message_type:'product_update',link:'/app/my-day',email_enabled:true});
 assert(selectedSave.ok,'Save selected audience');
