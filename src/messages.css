@@ -1,0 +1,41 @@
+
+.message-console{max-width:1040px;margin-inline:auto}.message-console .page-heading p{max-width:65ch;line-height:1.55}
+.message-tabs{display:flex;flex-wrap:wrap;gap:9px;padding:4px 0 8px;border-bottom:1px solid var(--line,#e2e8f0)}
+.message-tabs button{border:1px solid #e0e7f1;background:#fff;color:#41546c;border-radius:11px;min-height:43px;padding:9px 17px;font:inherit;font-size:14px;font-weight:660;cursor:pointer}
+.message-tabs button.active,.message-tabs button[aria-current="page"]{background:#eaf2ff;color:#1e56a6;border-color:#9fc0f3}
+.message-tabs button span{display:inline-block;padding:1px 7px;margin-left:9px;border-radius:9px;background:#edf2fa;font-size:12px}
+.message-composer{max-width:900px;padding:clamp(19px,3vw,36px)!important;display:grid;gap:0}
+.message-step{padding-block:30px;border-bottom:1px solid #e5eaf2;display:grid;gap:15px;min-width:0}
+.message-step:first-child{padding-top:0}.message-step:last-child{border-bottom:0;padding-bottom:0}
+.message-step-heading{display:flex;gap:15px;align-items:flex-start;margin-bottom:5px}
+.message-step-num{display:grid;place-items:center;flex:0 0 34px;width:34px;height:34px;background:#eaf2ff;color:#1b55a7;border-radius:11px;font-size:15px;font-weight:800}
+.message-step-heading h2{margin:0;color:#122947;font-size:clamp(19px,2.5vw,23px);letter-spacing:-.02em}
+.message-step-heading p{margin:5px 0 0;color:#617188;line-height:1.5;font-size:13px}
+.message-step>label,.message-advanced>label,.message-picker>label{display:grid;gap:7px;font-size:14px;font-weight:660;color:#233950}
+.message-step input:not([type=checkbox]),.message-step select,.message-step textarea{min-height:45px;font-size:15px}
+.message-step textarea{min-height:155px;resize:vertical}
+.message-personalisation{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.message-personalisation span{color:#526579;font-size:13px}
+.message-personalisation button{min-height:39px;border:1px solid #b7cceb;border-radius:9px;background:#f0f6ff;padding:7px 11px;color:#1e58a3;font:600 13px/1.3 monospace;cursor:pointer}
+.message-personalisation button:hover{background:#e3efff}
+.message-field-hint{font-size:13px;color:#64748b;line-height:1.55;margin:0}
+.message-picker{display:grid;gap:12px}.message-selection{margin:0;background:#eaf7ee;border-radius:9px;padding:10px 13px;color:#22533b;font-size:13px}
+.message-pick-list{max-height:205px;overflow:auto;display:grid;gap:6px}
+.message-pick-list button{text-align:left;border:1px solid #e2eaf4;border-radius:9px;background:white;color:#243b57;padding:11px 14px;cursor:pointer;min-height:43px}
+.message-pick-list button[aria-pressed="true"]{border-color:#73a5e8;background:#eaf2ff}
+.message-channel{display:flex;justify-content:space-between;gap:14px;align-items:center;padding:13px 16px;border:1px solid #dce9f7;border-radius:11px;font-weight:700;color:#244c81;margin:0}
+.message-channel span{font-size:12px;color:#5e7189;font-weight:400}
+.message-advanced{border:1px solid #e0e8f2;border-radius:12px;padding:14px 16px;background:#fafcff}
+.message-advanced summary{font-weight:650;cursor:pointer;color:#243b57;min-height:25px}
+.message-advanced summary span{font-weight:400;color:#64748b;font-size:12px;margin-left:8px}
+.message-advanced[open]{display:grid;gap:15px}.message-advanced[open] summary{margin-bottom:2px}
+.message-preview-card{background:#f5f8fd;border:1px solid #dce6f3;border-radius:14px;padding:24px;display:grid;gap:14px;min-height:135px}
+.message-preview-card small{font-size:12px;color:#61748b}
+.message-preview-card h3{margin:0;font-size:21px;color:#193655}
+.message-preview-card p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px;color:#3b516e;line-height:1.65}
+.message-action-row{display:flex;gap:11px;flex-wrap:wrap}.message-action-row button{min-height:46px;padding:10px 22px}
+.message-confirmation{border:1px solid #8cb3ed;background:#f0f6ff;border-radius:14px;padding:23px;display:grid;gap:11px}
+.message-confirmation h3,.message-confirmation p{margin:0}
+.message-history{max-width:900px}.message-history .ticket-row{width:100%}
+.message-console .message-people{max-width:100%}
+@media(max-width:650px){.message-composer{padding:19px!important}.message-step{padding-block:25px}.message-step-heading{gap:11px}.message-channel{align-items:flex-start;flex-direction:column;gap:5px}.message-action-row button{flex:1 1 150px}.message-advanced summary span{display:block;margin:5px 0 0}.message-preview-card{padding:18px}}
