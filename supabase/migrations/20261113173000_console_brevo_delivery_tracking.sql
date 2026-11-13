@@ -90,7 +90,7 @@ CREATE OR REPLACE FUNCTION public.console_brevo_delivery_event(
 RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path TO ''
 AS $$
 DECLARE q private.console_marketing_email_queue;
-DECLARE mapped text;
+        mapped text;
 BEGIN
  IF auth.jwt()->>'role' IS DISTINCT FROM 'service_role'
   OR p_token IS NULL OR p_token !~ '^[a-f0-9]{64}$'
