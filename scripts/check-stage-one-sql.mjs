@@ -14,7 +14,7 @@ grant usage on schema auth to authenticated;grant execute on function auth.uid()
 for(const p of ['20261022060908_console_foundation.sql','20261023090000_console_staff_management.sql','20261023120000_stage_one_workflows.sql','20261024000200_stage_one_rpc_invoker_permissions.sql'])await db.exec(fs.readFileSync('supabase/migrations/'+p,'utf8'))
 for(const file of ['01_stage_one_delivery.sql','02_stage_one_delivery.sql','03_stage_one_delivery.sql'])await db.exec(fs.readFileSync('supabase/proposals/'+file,'utf8'))
 // Validate each new Console marketing migration in a real isolated PostgreSQL runtime.
-for(const file of ['20261113081500_console_contact_preferences_and_audiences.sql','20261113090000_console_marketing_mail_queue.sql']){
+for(const file of ['20261113081500_console_contact_preferences_and_audiences.sql','20261113090000_console_marketing_mail_queue.sql','20261113095500_console_selected_recipient_validation.sql']){
  await db.exec(fs.readFileSync('supabase/migrations/'+file,'utf8'))
 }
 console.log('All migration statements compile in isolated PostgreSQL.')

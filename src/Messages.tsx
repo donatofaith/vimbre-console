@@ -129,7 +129,7 @@ export function MessagesPage({role}:{role:string}){
     <label>Expires at<input type="datetime-local" disabled={busy||locked} value={draft.expires_at?new Date(Date.parse(draft.expires_at)-new Date(draft.expires_at).getTimezoneOffset()*60000).toISOString().slice(0,16):''} onChange={e=>edit('expires_at',e.target.value?new Date(e.target.value).toISOString():'')}/></label>
     {role==='owner'&&<label className="message-email-option"><input type="checkbox" checked={Boolean(draft.email_enabled)} disabled={busy||locked} onChange={e=>edit('email_enabled',e.target.checked)}/><span><strong>Also email subscribed recipients</strong><small>Only people who explicitly opted in will receive a Brevo email. Every email includes an Unsubscribe link.</small></span></label>}
     <div className="preview"><small>Preview · {selectedPerson?'for '+selectedPerson.full_name:'sample recipient'}</small><strong>{previewTitle}</strong><p>{previewBody}</p></div>
-    <button className="primary" disabled={busy||locked}>Save draft</button>
+    <button className="primary" disabled={busy||locked}>Save draft</button><p className="message-save-help">Saving a draft does not notify anyone. You can review recipients and confirm the send separately.</p>
     {role!=='growth'&&<><button type="button" className="secondary" disabled={busy||locked||!draft.title||!draft.body} onClick={()=>void act('test')}>Preview a test message</button>
     <label>Send at<input type="datetime-local" disabled={busy||locked} value={schedule} onChange={e=>{setSchedule(e.target.value);setConfirmation(null)}}/></label>
     <button type="button" className="secondary" disabled={busy||locked||!draft.title||!draft.body} onClick={()=>void act('preview')}>Review recipients</button></>}
