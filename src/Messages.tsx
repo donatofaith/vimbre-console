@@ -9,6 +9,7 @@ import './messages.css'
 type Draft={id:string;title:string;body:string;message_type:string;audience:string;audience_value:string;link:string;expires_at:string;status:string;revision:number;email_enabled?:boolean;delivered?:number;opened?:number;scheduled_at?:string|null;sent_at?:string|null}
 type Confirm={count:number;revision:number;email_count?:number}
 type CompanyOption={id:string;name:string}
+type DeliverySummary={broadcast_id:string;total:number;delivered:number;bounced:number;failed:number;deferred:number;accepted:number;pending:number}
 type HistoryTab='compose'|'draft'|'scheduled'|'sent'
 const clock=new Intl.DateTimeFormat('en-GB',{dateStyle:'medium',timeStyle:'short',timeZone:'Europe/London'})
 const audienceLabel:Record<string,string>={everyone:'Everyone',admins:'HR admins',plan:'One plan',company:'One company',person:'One person',selected:'Selected people'}
@@ -36,6 +37,7 @@ export function MessagesPage({role}:{role:string}){
  const starting=()=>({...fresh(),...messageAudience(role,location.search)})
  const [draft,setDraft]=useState<Draft>(starting)
  const [rows,setRows]=useState<Draft[]>([])
+ const [deliveryStats,setDeliveryStats]=useState<Record<string,DeliverySummary>>({})
  const [view,setView]=useState<HistoryTab>('compose')
  const [busy,setBusy]=useState(false),[loading,setLoading]=useState(true),[historyError,setHistoryError]=useState('')
  const [error,setError]=useState(''),[notice,setNotice]=useState(''),[schedule,setSchedule]=useState('')
@@ -62,6 +64,15 @@ export function MessagesPage({role}:{role:string}){
   })
   return()=>{active=false}
  },[revision])
+ useEffect(()=>{
+  if(role!=='owner')return
+  let active=true
+  void Promise.resolve(supabase.rpc('console_marketing_delivery_summary')).then(({data,error})=>{
+   if(!active||error||!data?.ok||!Array.isArray(data.data))return
+   setDeliveryStats(Object.fromEntries((data.data as DeliverySummary[]).map(item=>[item.broadcast_id,item])))
+  }).catch(()=>{})
+  return()=>{active=false}
+ },[role,revision])
  useEffect(()=>{
   if(role!=='owner')return
   let active=true
@@ -208,7 +219,7 @@ export function MessagesPage({role}:{role:string}){
     </section>
    </form>:<section className="card message-history" aria-label="Message history">
      <div className="staff-table-heading"><h2>{view==='draft'?'Saved drafts':view==='scheduled'?'Scheduled messages':'Sent messages'}</h2><button type="button" className="secondary" disabled={busy||loading} onClick={()=>setRevision(i=>i+1)}>Refresh</button></div>
-     {loading?<p role="status">Loading messages…</p>:historyError?<div role="alert"><p>{historyError}</p><button className="secondary" type="button" onClick={()=>setRevision(i=>i+1)}>Retry</button></div>:filteredRows.length?filteredRows.map(row=><article className="broadcast-row" key={row.id}><button type="button" className="ticket-row" disabled={busy} onClick={()=>choose(row)}><strong>{row.title}</strong><span>{status(row,now)} · {audienceLabel[row.audience]||'Selected audience'}</span>{row.status!=='draft'&&<><span>{row.delivered??0} delivered · {row.opened??0} opened</span>{row.sent_at?<time dateTime={row.sent_at}>Sent {clock.format(new Date(row.sent_at))} (London)</time>:row.scheduled_at&&<time dateTime={row.scheduled_at}>Scheduled for {clock.format(new Date(row.scheduled_at))} (London)</time>}</>}</button>{row.status==='scheduled'&&!row.delivered&&<button type="button" className="secondary" disabled={busy} onClick={()=>void act('cancel',row)}>Cancel schedule</button>}</article>):<p>No {view} messages yet.</p>}
+     {loading?<p role="status">Loading messages…</p>:historyError?<div role="alert"><p>{historyError}</p><button className="secondary" type="button" onClick={()=>setRevision(i=>i+1)}>Retry</button></div>:filteredRows.length?filteredRows.map(row=><article className="broadcast-row" key={row.id}><button type="button" className="ticket-row" disabled={busy} onClick={()=>choose(row)}><strong>{row.title}</strong><span>{status(row,now)} · {audienceLabel[row.audience]||'Selected audience'}</span>{row.status!=='draft'&&<><span>{row.delivered??0} in-app delivered · {row.opened??0} opened</span>{role==='owner'&&row.email_enabled&&deliveryStats[row.id]&&<span className="message-email-delivery">Email: {deliveryStats[row.id].delivered} delivered · {deliveryStats[row.id].accepted} accepted (unconfirmed) · {deliveryStats[row.id].bounced} bounced · {deliveryStats[row.id].failed} failed{deliveryStats[row.id].deferred>0?' · '+deliveryStats[row.id].deferred+' delayed':''}</span>}{row.sent_at?<time dateTime={row.sent_at}>Sent {clock.format(new Date(row.sent_at))} (London)</time>:row.scheduled_at&&<time dateTime={row.scheduled_at}>Scheduled for {clock.format(new Date(row.scheduled_at))} (London)</time>}</>}</button>{row.status==='scheduled'&&!row.delivered&&<button type="button" className="secondary" disabled={busy} onClick={()=>void act('cancel',row)}>Cancel schedule</button>}</article>):<p>No {view} messages yet.</p>}
    </section>}
  </section>
 }
