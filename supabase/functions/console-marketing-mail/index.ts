@@ -70,8 +70,8 @@ async function configureWebhook(req:Request,token:string){
  if(error||!valid(hookToken))return new Response(null,{status:403})
  const webhookUrl=new URL(req.url).origin+new URL(req.url).pathname
  const headers={'api-key':key,'Content-Type':'application/json'}
- const listing=await fetch('https://api.brevo.com/v3/webhooks?type=transactional',{headers,signal:AbortSignal.timeout(15000)})
- if(!listing.ok){console.error('Brevo webhook list failed with status',listing.status);return new Response(null,{status:502})}
+ const listing=await fetch('https://api.brevo.com/v3/webhooks',{headers,signal:AbortSignal.timeout(15000)})
+ if(!listing.ok){let info:unknown;try{info=await listing.json()}catch{};const safe=info&&typeof info==='object'?info as {code?:string;message?:string}:{};console.error('Brevo webhook list failure',listing.status,String(safe.code||'unknown').slice(0,80),String(safe.message||'').slice(0,180));return new Response(null,{status:502})}
  const body=await listing.json()
  const existing=Array.isArray(body.webhooks)?body.webhooks:[]
  if(existing.some((w:{url?:string;type?:string})=>w.url===webhookUrl&&w.type==='transactional'))
@@ -83,7 +83,7 @@ async function configureWebhook(req:Request,token:string){
    events:['delivered','hardBounce','softBounce','blocked','invalid','deferred','spam'],
    headers:[{key:'X-Vimbre-Webhook-Token',value:hookToken}]})
  })
- if(!created.ok){console.error('Brevo webhook registration failed with status',created.status);return new Response(null,{status:502})}
+ if(!created.ok){let info:unknown;try{info=await created.json()}catch{};const safe=info&&typeof info==='object'?info as {code?:string;message?:string}:{};console.error('Brevo webhook creation failure',created.status,String(safe.code||'unknown').slice(0,80),String(safe.message||'').slice(0,180));return new Response(null,{status:502})}
  return new Response(JSON.stringify({ok:true,registered:true}),{headers:{'Content-Type':'application/json'}})
 }
 async function finishMail(hash:string,m:Mail,status:'accepted'|'failed',providerId:string|null){
