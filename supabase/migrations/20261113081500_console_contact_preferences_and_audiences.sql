@@ -97,7 +97,7 @@ begin
  end if;
  if p_action='send' and not exists(select 1 from cron.job where jobname='vimbre-console-broadcasts' and active) then return jsonb_build_object('ok',false,'code','delivery_paused');end if;
  if p_action='list' then
- select coalesce(jsonb_agg(to_jsonb(x) order by x.created_at desc),'[]') into result from(select b.*,(select count(*) from private.console_broadcast_recipients r where r.broadcast_id=b.id and r.delivered_at is not null) delivered,(select count(*) from private.console_user_notifications n where n.kind='broadcast' and n.source_id=b.id and n.read_at is not null) opened from public.console_broadcasts b where s.role='owner' or b.created_by=u order by b.created_at desc limit 100)x;
+ select coalesce(jsonb_agg(to_jsonb(x) order by x.created_at desc),'[]') into result from(select item.*,(select count(*) from private.console_broadcast_recipients r where r.broadcast_id=item.id and r.delivered_at is not null) delivered,(select count(*) from private.console_user_notifications n where n.kind='broadcast' and n.source_id=item.id and n.read_at is not null) opened from public.console_broadcasts item where s.role='owner' or item.created_by=u order by item.created_at desc limit 100)x;
  return jsonb_build_object('ok',true,'data',result);end if;
  begin target:=(p_payload->>'id')::uuid;exception when others then return jsonb_build_object('ok',false,'code','invalid_input');end;
  if target is null then return jsonb_build_object('ok',false,'code','invalid_input');end if;
