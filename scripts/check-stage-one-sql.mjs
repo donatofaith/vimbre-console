@@ -13,6 +13,10 @@ grant usage on schema auth to authenticated;grant execute on function auth.uid()
 `)
 for(const p of ['20261022060908_console_foundation.sql','20261023090000_console_staff_management.sql','20261023120000_stage_one_workflows.sql','20261024000200_stage_one_rpc_invoker_permissions.sql'])await db.exec(fs.readFileSync('supabase/migrations/'+p,'utf8'))
 for(const file of ['01_stage_one_delivery.sql','02_stage_one_delivery.sql','03_stage_one_delivery.sql'])await db.exec(fs.readFileSync('supabase/proposals/'+file,'utf8'))
+// Validate each new Console marketing migration in a real isolated PostgreSQL runtime.
+for(const file of ['20261113081500_console_contact_preferences_and_audiences.sql','20261113090000_console_marketing_mail_queue.sql']){
+ await db.exec(fs.readFileSync('supabase/migrations/'+file,'utf8'))
+}
 console.log('All migration statements compile in isolated PostgreSQL.')
 const u='11111111-1111-4111-8111-111111111111',co='22222222-2222-4222-8222-222222222222',factor='33333333-3333-4333-8333-333333333333',sid='44444444-4444-4444-8444-444444444444'
 await db.exec(`insert into auth.users(id,email,email_confirmed_at)values('${u}','staff@example.invalid',now());insert into public.companies(id,name)values('${co}','Fixture company');insert into auth.mfa_factors(id,user_id,status)values('${factor}','${u}','verified');insert into auth.sessions(id,user_id,factor_id,created_at)values('${sid}','${u}','${factor}',now());insert into public.staff_members(user_id,full_name,role)values('${u}','Alex Owner','owner');select set_config('request.jwt.claims','{"sub":"${u}","aal":"aal2","session_id":"${sid}"}',false);`)
@@ -20,6 +24,19 @@ async function rpc(action,payload={}){await db.exec('set role authenticated');tr
 function assert(v,msg){if(!v)throw Error(msg)}
 // All customer accounts below are synthetic, held only in this local database.
 await db.exec(`insert into auth.users(id,email,email_confirmed_at) select gen_random_uuid(),'test'||n||'@example.invalid',now() from generate_series(1,1000)n;insert into public.profiles(id,company_id,full_name,email,role,active)select id,'${co}','Person '||row_number()over(),email,'employee',true from auth.users where id<>'${u}';`)
+// Selected-recipient and consent tests use synthetic people; the entire database is in memory.
+const chosen=(await db.query("select id from public.profiles limit 1")).rows[0].id;
+let selection=await rpc('people',{query:'Person'});
+assert(selection.ok&&Array.isArray(selection.data),'Owner can load recipient directory');
+assert(selection.data.length>0,'Recipient directory is populated');
+const selectedId=crypto.randomUUID();
+let selectedSave=await rpc('save',{id:selectedId,title:'Hello {first_name}',body:'Test update',audience:'selected',audience_value:chosen,message_type:'product_update',link:'/app/my-day',email_enabled:true});
+assert(selectedSave.ok,'Save selected audience');
+const history=await rpc('list');assert(history.ok&&Array.isArray(history.data),'Message history must load without SQLSTATE 42702 (ambiguous created_at)');
+assert(history.data.some(row=>row.id===selectedId),'Newly saved broadcast appears in history');
+let selectedPreview=await rpc('preview',{id:selectedId});
+assert(selectedPreview.ok&&selectedPreview.data.count===1,'Selected recipient count');
+assert(selectedPreview.data.email_count===0,'Unknown email consent must never be treated as opt in');
 const id=crypto.randomUUID();const draft={id,title:'Hello {first_name}',body:'News for {company_name}',audience:'everyone',message_type:'product_update',link:'/app/my-day'}
 let r=await rpc('save',draft);assert(r.ok,'save '+JSON.stringify(r));r=await rpc('preview',{id});assert(r.data.count===1000,'Audience count');const confirmation=r.data;r=await rpc('send',{id,...confirmation});assert(r.ok,'send '+JSON.stringify(r));await rpc('send',{id,...confirmation});for(let i=0;i<7;i++)await db.exec('select private.console_deliver_broadcasts()');
 const count=await db.query("select count(*)::int n,count(distinct recipient_id)::int recipients from private.console_user_notifications where source_id=$1",[id]);assert(count.rows[0].n===1000&&count.rows[0].recipients===1000,'Exactly one notification per person');
