@@ -5,7 +5,7 @@ create table if not exists private.console_contact_preferences(
  source text not null default 'none', opted_in_at timestamptz, unsubscribed_at timestamptz,
  cookie_analytics text not null default 'unknown' check(cookie_analytics in ('unknown','accepted','declined')),
  cookie_ads text not null default 'unknown' check(cookie_ads in ('unknown','accepted','declined')),
- unsubscribe_token text unique not null default encode(gen_random_bytes(32),'hex'),
+ unsubscribe_token text unique not null default (replace(gen_random_uuid()::text,'-','')||replace(gen_random_uuid()::text,'-','')),
  updated_at timestamptz not null default now()
 );
 revoke all on private.console_contact_preferences from public,anon,authenticated;
