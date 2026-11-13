@@ -71,9 +71,17 @@ async function configureWebhook(req:Request,token:string){
  const webhookUrl=new URL(req.url).origin+new URL(req.url).pathname
  const headers={'api-key':key,'Content-Type':'application/json'}
  const listing=await fetch('https://api.brevo.com/v3/webhooks',{headers,signal:AbortSignal.timeout(15000)})
- if(!listing.ok){let info:unknown;try{info=await listing.json()}catch{};const safe=info&&typeof info==='object'?info as {code?:string;message?:string}:{};console.error('Brevo webhook list failure',listing.status,String(safe.code||'unknown').slice(0,80),String(safe.message||'').slice(0,180));return new Response(null,{status:502})}
- const body=await listing.json()
- const existing=Array.isArray(body.webhooks)?body.webhooks:[]
+ let existing:Array<{url?:string;type?:string}>=[]
+ if(listing.ok){const body=await listing.json();existing=Array.isArray(body.webhooks)?body.webhooks:[]}
+ else{
+  let info:unknown;try{info=await listing.json()}catch{}
+  const safe=info&&typeof info==='object'?info as {code?:string;message?:string}:{}
+  // Brevo returns 400/document_not_found when no transactional webhook exists.
+  if(listing.status!==400||safe.code!=='document_not_found'){
+   console.error('Brevo webhook list failure',listing.status,String(safe.code||'unknown').slice(0,80),String(safe.message||'').slice(0,180))
+   return new Response(null,{status:502})
+  }
+ }
  if(existing.some((w:{url?:string;type?:string})=>w.url===webhookUrl&&w.type==='transactional'))
   return new Response(JSON.stringify({ok:true,already_present:true}),{headers:{'Content-Type':'application/json'}})
  const created=await fetch('https://api.brevo.com/v3/webhooks',{
