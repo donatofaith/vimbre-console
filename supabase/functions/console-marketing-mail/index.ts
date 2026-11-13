@@ -5,7 +5,6 @@ const url=Deno.env.get('SUPABASE_URL')||''
 const secret=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')||''
 const key=Deno.env.get('BREVO_TRANSACTIONAL_KEY')||''
 const sender=Deno.env.get('VIMBRE_REMINDER_SENDER')||''
-const dispatchToken=Deno.env.get('MYDAY_DISPATCH_TOKEN')||''
 const service=createClient(url,secret,{auth:{persistSession:false,autoRefreshToken:false}})
 const html=(message:string)=>'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Email preferences · Vimbre</title></head><body style="font:16px/1.6 system-ui,sans-serif;max-width:35rem;margin:7vh auto;padding:20px;color:#18324b"><h1>Email preferences</h1><p>'+message+'</p><p><a href="https://vimbre.com">Return to Vimbre</a></p></body></html>'
 const security={'Cache-Control':'no-store','Content-Type':'text/html; charset=utf-8','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"}
@@ -35,7 +34,7 @@ Deno.serve(async req=>{
  }
  if(req.method!=='POST')return new Response(null,{status:405})
  const presented=/^Bearer ([a-f0-9]{64})$/.exec(req.headers.get('Authorization')||'')?.[1]
- if(!presented||!dispatchToken||presented!==dispatchToken)return new Response(null,{status:401})
+ if(!presented)return new Response(null,{status:401})
  if(!key||!sender||!secret)return new Response(null,{status:503})
  const digest=await hash(presented)
  try{
