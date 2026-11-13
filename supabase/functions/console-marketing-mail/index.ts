@@ -54,7 +54,7 @@ async function deliveryWebhook(req:Request){
    const queueId=queueIdFromTags(e.tags??e.tag)
    const messageId=typeof e['message-id']==='string'?e['message-id']:typeof e.messageId==='string'?e.messageId:null
    if(!messageId&&!queueId)continue
-   const time=Number.isFinite(e.ts_event)?e.ts_event:Number.isFinite(e.ts)?e.ts:null
+   const time=typeof e.ts_event==='number'&&Number.isFinite(e.ts_event)?e.ts_event:typeof e.ts==='number'&&Number.isFinite(e.ts)?e.ts:null
    const {data,error}=await service.rpc('console_brevo_delivery_event',{
     p_token:token,p_queue_id:queueId,p_message_id:messageId,p_email:e.email,
     p_event:status,p_reason:typeof e.reason==='string'?e.reason:null,
