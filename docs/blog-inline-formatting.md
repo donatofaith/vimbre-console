@@ -1,7 +1,7 @@
-# Blog paragraph formatting handoff
+# Blog paragraph formatting
 
-The Console article editor now supports inline marks within the existing paragraph strings. Existing posts need no data migration. The editor inserts **bold**, *italic*, ++underline++, and [link text](https://example.com) syntax around selected text. Its preview renders only these marks, escapes other text, and accepts HTTPS links without credentials. A blank line still separates paragraphs.
+The Console editor inserts **bold**, *italic*, ++underline++, and [link text](https://example.com) syntax into existing paragraph strings. The preview renders these marks safely. Existing plain paragraphs need no migration.
 
-This is a Console-only draft. The public blog in donatofaith/vimbre currently renders paragraph strings as plain text in both its React page and server HTML. Do not publish formatted paragraphs until those two renderers implement the same safe syntax. Existing plain paragraphs will continue to work. The Console cannot claim published formatting while this dependency remains.
+The public blog renderer in donatofaith/vimbre PR #86 uses the same syntax in its React page and server HTML. Publish that renderer to the site's production branch before merging Console PR #18 to main, so formatted paragraphs never appear as raw marks. Both renderers reject credential-bearing links and escape other text. No existing article content is rewritten.
 
-The attempted customer repository branch was rejected by automatic approval review because the prior instruction limited this work to donatofaith/vimbre-console. Do not bypass that decision. A separately authorized public-renderer change should use the exact syntax above and test browser and server output, including unsafe link rejection and legacy plain text.
+The Console review deployment's exact origin is allowed in the hosted console-api function version 29. This was a narrow live configuration change for the preview and should be removed when the review address is no longer needed. Repository source still requires reconciliation with the hosted function's historical exact-origin entries; do not replace the hosted function from an older source snapshot.
