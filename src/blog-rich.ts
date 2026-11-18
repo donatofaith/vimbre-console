@@ -20,15 +20,14 @@ export function fromDom(node:Node,depth=0):RichNode[]{
  const element=node as HTMLElement;const tag=norm(element.tagName)
  if(['script','style','iframe','object','svg','img','video','audio'].includes(tag))return []
  const children=Array.from(node.childNodes).flatMap(child=>fromDom(child,depth+1))
- if(!supported.has(tag))return children
- if(tag==='br')return [{type:'br'}]
- if(tag==='a'){const href=validLink(element.getAttribute('href')??'');return href?[{type:'a',href,children}]:children}
- if(tag==='p'&&element.tagName.toLowerCase()==='span'){return children}
  if(element.tagName.toLowerCase()==='span'){const css=element.getAttribute('style')??'';
    if(/font-weight:\s*(bold|[6-9]00)/i.test(css))return [{type:'strong',children}]
    if(/font-style:\s*italic/i.test(css))return [{type:'em',children}]
    if(/text-decoration(?:-line)?:[^;]*underline/i.test(css))return [{type:'u',children}]
  }
+ if(!supported.has(tag))return children
+ if(tag==='br')return [{type:'br'}]
+ if(tag==='a'){const href=validLink(element.getAttribute('href')??'');return href?[{type:'a',href,children}]:children}
  return [{type:tag,children}]
 }
 export function domBlocks(root:HTMLElement):RichNode[]{
