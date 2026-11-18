@@ -15,7 +15,7 @@ grant usage on schema auth,private to authenticated;grant execute on function au
 import assert from 'node:assert/strict'
 await db.exec(fs.readFileSync('supabase/migrations/20261022060908_console_foundation.sql','utf8'))
 await db.exec('alter table public.staff_members add column removed_at timestamptz;alter table public.staff_activity_log add column changes jsonb;')
-for(const file of ['20261109140000_console_marketing_drafts.sql','20261109141000_console_marketing_releases.sql','20261118110000_console_marketing_independent_releases.sql'])await db.exec(fs.readFileSync('supabase/migrations/'+file,'utf8'))
+for(const file of ['20261109140000_console_marketing_drafts.sql','20261109141000_console_marketing_releases.sql','20261118110000_console_marketing_independent_releases.sql','20261118120000_console_marketing_section_rollback.sql'])await db.exec(fs.readFileSync('supabase/migrations/'+file,'utf8'))
 const uid=crypto.randomUUID(),sid=crypto.randomUUID(),factor=crypto.randomUUID()
 await db.query("insert into auth.users(id,email,email_confirmed_at)values($1,'test@example.invalid',now())",[uid]);await db.query("insert into public.staff_members(user_id,full_name,role)values($1,'Test Owner','owner')",[uid]);await db.query("insert into auth.mfa_factors values($1,$2,'verified')",[factor,uid]);await db.query('insert into auth.sessions(id,user_id,factor_id)values($1,$2,$3)',[sid,uid,factor]);
 const claims={sub:uid,session_id:sid,aal:'aal2'};const set=async c=>db.query("select set_config('request.jwt.claims',$1,false)",[JSON.stringify(c)]);await set(claims)
@@ -44,6 +44,15 @@ assert(sectionTwo.ok)
 publicConfig=(await db.query('select public.website_marketing_release() c')).rows[0].c
 assert.equal(publicConfig.defaults.description,'Second')
 assert.equal(publicConfig.snippets[0].id,'section-tag')
+const nextDraft=await rpc('console_marketing_draft',['save',sectionDraft.data.revision,{defaults:{description:'Third'},snippets:[{id:'new-tag',enabled:true,name:'New tag',notes:'Secret',kind:'google',vendorId:'G-NEW'}]}])
+assert(nextDraft.ok)
+const sectionThree=await rpc('console_marketing_release_section',['Tracking',nextDraft.data.revision,sectionTwo.data.id])
+assert(sectionThree.ok)
+const sectionRollback=await rpc('console_marketing_release',['rollback',sectionOne.data.revision,sectionThree.data.id,null])
+assert(sectionRollback.ok)
+publicConfig=(await db.query('select public.website_marketing_release() c')).rows[0].c
+assert.equal(publicConfig.defaults.description,'Second')
+assert.equal(publicConfig.snippets[0].id,'section-tag')
 const history=(await rpc('console_marketing_release',['history',null,null,null])).data
-assert.equal(history[0].section,'SEO');assert.equal(history[1].section,'Tracking')
+assert.equal(history[0].action,'rollback');assert.equal(history[0].section,'Tracking');assert.equal(history[1].section,'Tracking')
 console.log('PASS: draft save, stale conflict, publish, rollback, sanitized public read, MFA, non Owner denial, private table denial, independent section releases, section conflict and history.');await db.close()
