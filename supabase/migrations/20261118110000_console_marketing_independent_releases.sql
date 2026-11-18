@@ -111,7 +111,7 @@ create or replace function public.console_marketing_release_section(
   p_section text, p_revision bigint, p_expected_release bigint
 ) returns jsonb
 language sql security invoker set search_path = ''
-as $select private.console_marketing_release_section(p_section,p_revision,p_expected_release)$;
+as $function$ select private.console_marketing_release_section(p_section,p_revision,p_expected_release) $function$;
 revoke all on function public.console_marketing_release_section(text,bigint,bigint)
   from public, anon, service_role;
 grant execute on function public.console_marketing_release_section(text,bigint,bigint)
