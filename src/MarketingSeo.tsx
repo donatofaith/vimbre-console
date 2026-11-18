@@ -30,6 +30,7 @@ type Release = {
   created_at: string;
   actor: string;
   action: string;
+  section?: string | null;
 };
 const empty: Config = {
   defaults: {},
@@ -170,11 +171,12 @@ export function MarketingSeo({ role }: { role: string }) {
     setDirty(false);
     return r.data.revision;
   }
-  async function publish(next = config) {
+  async function publish(section: string, next = config) {
     const rev = dirty || next !== config ? await save(next) : revision;
     if (!rev) throw Error("Save settings before publishing.");
     const r = await api({
-      action: "publish",
+      action: "publish_section",
+      section,
       revision: rev,
       expectedRelease: history[0]?.id ?? 0,
     });
@@ -842,7 +844,7 @@ export function MarketingSeo({ role }: { role: string }) {
                       {i === 0 ? " · Live" : ""}
                     </strong>
                     <p>
-                      {r.actor} ·{" "}
+                      {r.actor} · {r.section ? `${r.section} · ` : ""}
                       {r.action === "kill"
                         ? "Disabled snippet"
                         : r.action === "rollback"
@@ -908,13 +910,15 @@ export function MarketingSeo({ role }: { role: string }) {
           >
             Save draft
           </button>
-          <button
-            className="marketing-publish"
-            disabled={busy || (!dirty && (!revision || revision === history[0]?.revision))}
-            onClick={() => void run(() => publish())}
-          >
-            Publish
-          </button>
+          {tab !== "History" && (
+            <button
+              className="marketing-publish"
+              disabled={busy || (!dirty && (!revision || revision === history[0]?.revision))}
+              onClick={() => void run(() => publish(tab))}
+            >
+              Publish {tab}
+            </button>
+          )}
         </div>
         </>
       )}
