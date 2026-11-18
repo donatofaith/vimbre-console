@@ -1,65 +1,55 @@
-import {useRef} from 'react'
+import {useEffect,useRef,useState} from 'react'
 import type {ReactNode} from 'react'
+import {editorHtml,paragraphStorage,renderRich,richDocument,validLink} from './blog-rich'
 
-const MARKUP = /\[([^\]\n]+)\]\((https:\/\/[^\s)]+)\)|\*\*([^*\n]+)\*\*|\*([^*\n]+)\*|\+\+([^+\n]+)\+\+/g
-
-export function formattedParagraph(value:string):ReactNode[] {
-  const parts:ReactNode[]=[]
-  let cursor=0
-  for (const match of value.matchAll(MARKUP)) {
-    const start=match.index
-    if (start>cursor) parts.push(value.slice(cursor,start))
-    const key=parts.length
-    if (match[1]&&match[2]) {
-      try {
-        const url=new URL(match[2])
-        if (url.protocol==='https:'&&!url.username&&!url.password) parts.push(<a key={key} href={url.href} rel="noopener noreferrer">{match[1]}</a>)
-        else parts.push(match[0])
-      } catch { parts.push(match[0]) }
-    } else if (match[3]) parts.push(<strong key={key}>{match[3]}</strong>)
-    else if (match[4]) parts.push(<em key={key}>{match[4]}</em>)
-    else if (match[5]) parts.push(<u key={key}>{match[5]}</u>)
-    cursor=start+match[0].length
-  }
-  if (cursor<value.length) parts.push(value.slice(cursor))
-  return parts
+const MARKUP=/\[([^\]\n]+)\]\((https:\/\/[^\s)]+)\)|\*\*([^*\n]+)\*\*|\*([^*\n]+)\*|\+\+([^+\n]+)\+\+/g
+export function formattedParagraph(value:string):ReactNode[]{
+ const rich=renderRich(value);if(rich)return [rich]
+ const parts:ReactNode[]=[];let cursor=0
+ for(const match of value.matchAll(MARKUP)){const start=match.index;if(start>cursor)parts.push(value.slice(cursor,start));const key=parts.length
+  if(match[1]&&match[2]){const url=validLink(match[2]);parts.push(url?<a key={key} href={url} rel='noopener noreferrer'>{match[1]}</a>:match[0])}
+  else if(match[3])parts.push(<strong key={key}>{match[3]}</strong>)
+  else if(match[4])parts.push(<em key={key}>{match[4]}</em>)
+  else if(match[5])parts.push(<u key={key}>{match[5]}</u>)
+  cursor=start+match[0].length
+ }
+ if(cursor<value.length)parts.push(value.slice(cursor));return parts
 }
-
-export function BlogParagraphEditor({paragraphs,onChange,disabled}:{paragraphs:string[];onChange:(paragraphs:string[])=>void;disabled:boolean}) {
-  const field=useRef<HTMLTextAreaElement>(null)
-  const value=paragraphs.join('\n\n')
-  function insert(before:string,after:string,placeholder:string) {
-    const input=field.current
-    if (!input) return
-    const start=input.selectionStart,end=input.selectionEnd
-    const selected=value.slice(start,end)||placeholder
-    const next=value.slice(0,start)+before+selected+after+value.slice(end)
-    onChange(next.split(/\n\s*\n/))
-    requestAnimationFrame(()=>{input.focus();input.setSelectionRange(start+before.length,start+before.length+selected.length)})
-  }
-  function link() {
-    const input=field.current
-    if (!input) return
-    const selected=value.slice(input.selectionStart,input.selectionEnd)
-    if (!selected||selected.includes('\n')) {window.alert('Select the text you want to link first.');return}
-    const raw=window.prompt('Link URL (HTTPS only)')
-    if (raw===null) return
-    try {
-      const url=new URL(raw.trim())
-      if(url.protocol!=='https:'||url.username||url.password||/[\s)]/.test(raw)) throw Error()
-      insert('[',']('+url.href+')',selected)
-    } catch {window.alert('Enter a valid HTTPS link without spaces or parentheses.')}
-  }
-  return <div className="blog-paragraph-editor">
-    <span className="blog-paragraph-label">Paragraphs</span>
-    <div className="blog-format-toolbar" role="toolbar" aria-label="Paragraph formatting">
-      <button type="button" disabled={disabled} aria-label="Bold" title="Bold" onMouseDown={e=>e.preventDefault()} onClick={()=>insert('**','**','bold text')}><strong>B</strong></button>
-      <button type="button" disabled={disabled} aria-label="Italic" title="Italic" onMouseDown={e=>e.preventDefault()} onClick={()=>insert('*','*','italic text')}><em>I</em></button>
-      <button type="button" disabled={disabled} aria-label="Underline" title="Underline" onMouseDown={e=>e.preventDefault()} onClick={()=>insert('++','++','underlined text')}><u>U</u></button>
-      <button type="button" disabled={disabled} onMouseDown={e=>e.preventDefault()} onClick={link}>Link</button>
-    </div>
-    <textarea ref={field} required rows={7} aria-label="Paragraphs" value={value} onChange={e=>onChange(e.target.value.split(/\n\s*\n/))}/>
-    <p className="muted">Separate paragraphs with a blank line. Select text, then choose a formatting button.</p>
-    <div className="blog-format-preview" aria-label="Formatted paragraph preview"><strong>Preview</strong>{paragraphs.filter(Boolean).map((p,i)=><p key={i}>{formattedParagraph(p)}</p>)}</div>
+export function BlogParagraphEditor({paragraphs,onChange,disabled}:{paragraphs:string[];onChange:(paragraphs:string[])=>void;disabled:boolean}){
+ const field=useRef<HTMLDivElement>(null),lastEmitted=useRef(''),[notice,setNotice]=useState('')
+ const value=JSON.stringify(paragraphs)
+ useEffect(()=>{const node=field.current;if(!node||lastEmitted.current===value)return;node.innerHTML=editorHtml(paragraphs);lastEmitted.current=value},[value])
+ function record(){const element=field.current;if(!element)return;const next=paragraphStorage(element);if(next.length>30||next.some(v=>v.length>10000)){setNotice('Limit each section to 30 paragraphs or table blocks, with up to 10,000 characters in a block.');return}
+   lastEmitted.current=JSON.stringify(next);onChange(next);setNotice('')
+ }
+ function execute(name:string,argument?:string){if(disabled)return;field.current?.focus();document.execCommand(name,false,argument);record()}
+ function insertLink(){if(disabled)return;const selected=window.getSelection()?.toString().trim();if(!selected){setNotice('Select the words to link first.');return}
+  const raw=window.prompt('Link URL (HTTPS only)');if(raw===null)return;const url=validLink(raw.trim());if(!url){setNotice('Enter a valid HTTPS URL.');return}
+  execute('createLink',url)
+ }
+ function insertTable(){if(disabled)return;const cells='<td>Cell</td><td>Cell</td>';execute('insertHTML','<table><tbody><tr>'+cells+'</tr><tr>'+cells+'</tr></tbody></table><p><br></p>')}
+ function currentCell(){let node=window.getSelection()?.anchorNode;let parent=node instanceof Element?node:node?.parentElement;return parent?.closest('td,th') as HTMLTableCellElement|null}
+ function addRow(){const cell=currentCell();const row=cell?.closest('tr');if(!row||disabled){setNotice('Place your cursor inside a table first.');return}
+   const next=document.createElement('tr');for(let i=0;i<row.cells.length;i++){const td=document.createElement('td');td.textContent='Cell';next.append(td)}row.after(next);record()}
+ function addColumn(){const cell=currentCell();const table=cell?.closest('table');if(!table||disabled){setNotice('Place your cursor inside a table first.');return}
+   table.querySelectorAll('tr').forEach(row=>{const td=document.createElement('td');td.textContent='Cell';row.append(td)});record()}
+ function plainPaste(e:React.ClipboardEvent<HTMLDivElement>){e.preventDefault();document.execCommand('insertText',false,e.clipboardData.getData('text/plain'));record()}
+ return <div className='blog-paragraph-editor blog-rich-editor'>
+  <span className='blog-paragraph-label'>Section content</span>
+  <div className='blog-format-toolbar' role='toolbar' aria-label='Rich text formatting'>
+   <button type='button' disabled={disabled} aria-label='Bold' title='Bold (Ctrl+B)' onMouseDown={e=>e.preventDefault()} onClick={()=>execute('bold')}><strong>B</strong></button>
+   <button type='button' disabled={disabled} aria-label='Italic' title='Italic (Ctrl+I)' onMouseDown={e=>e.preventDefault()} onClick={()=>execute('italic')}><em>I</em></button>
+   <button type='button' disabled={disabled} aria-label='Underline' title='Underline (Ctrl+U)' onMouseDown={e=>e.preventDefault()} onClick={()=>execute('underline')}><u>U</u></button>
+   <button type='button' disabled={disabled} onMouseDown={e=>e.preventDefault()} onClick={insertLink}>Link</button>
+   <button type='button' disabled={disabled} onMouseDown={e=>e.preventDefault()} onClick={insertTable}>Insert table</button>
+   <button type='button' disabled={disabled} onMouseDown={e=>e.preventDefault()} onClick={addRow}>Add row</button>
+   <button type='button' disabled={disabled} onMouseDown={e=>e.preventDefault()} onClick={addColumn}>Add column</button>
+   <button type='button' disabled={disabled} onMouseDown={e=>e.preventDefault()} onClick={()=>execute('insertUnorderedList')}>Bullet list</button>
+   <button type='button' disabled={disabled} onMouseDown={e=>e.preventDefault()} onClick={()=>execute('insertOrderedList')}>Numbered list</button>
   </div>
+  <div ref={field} className='blog-rich-surface' role='textbox' aria-label='Section rich text editor' aria-multiline='true' contentEditable={!disabled} suppressContentEditableWarning spellCheck onInput={record} onBlur={record} onPaste={plainPaste} data-placeholder='Write your section here, or add an image below.'/>
+  <p className='muted'>Select text to format it. Ctrl+B, Ctrl+I and Ctrl+U work inside the editor. You can also leave this area empty when your section contains an image.</p>
+  {notice&&<p className='error' role='status'>{notice}</p>}
+  <div className='blog-format-preview' aria-label='Formatted content preview'><strong>Preview</strong>{paragraphs.map((p,i)=>{const parsed=richDocument(p);return parsed?<div key={i}>{renderRich(p)}</div>:p?<p key={i}>{formattedParagraph(p)}</p>:null})}</div>
+ </div>
 }
