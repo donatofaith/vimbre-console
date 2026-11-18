@@ -19,7 +19,13 @@ for(const file of ['20261109140000_console_marketing_drafts.sql','20261109141000
 const uid=crypto.randomUUID(),sid=crypto.randomUUID(),factor=crypto.randomUUID()
 await db.query("insert into auth.users(id,email,email_confirmed_at)values($1,'test@example.invalid',now())",[uid]);await db.query("insert into public.staff_members(user_id,full_name,role)values($1,'Test Owner','owner')",[uid]);await db.query("insert into auth.mfa_factors values($1,$2,'verified')",[factor,uid]);await db.query('insert into auth.sessions(id,user_id,factor_id)values($1,$2,$3)',[sid,uid,factor]);
 const claims={sub:uid,session_id:sid,aal:'aal2'};const set=async c=>db.query("select set_config('request.jwt.claims',$1,false)",[JSON.stringify(c)]);await set(claims)
-async function rpc(name,args){const call=name==='console_marketing_release_section'?'select public.'+name+'($1::text,$2::bigint,$3::bigint) result':'select public.'+name+'('+args.map((_,i)=>'
+async function rpc(name,args){
+ const placeholders=args.map((_,i)=>'$'+(i+1))
+ const sql=name==='console_marketing_release_section'
+  ? 'select public.'+name+'($1::text,$2::bigint,$3::bigint) result'
+  : 'select public.'+name+'('+placeholders.join(',')+') result'
+ return (await db.query(sql,args)).rows[0].result
+}
 await db.exec('set role authenticated');assert.equal((await rpc('console_marketing_draft',['get',null,null])).data.revision,0)
 let c={defaults:{description:'First'},snippets:[{id:'tag',enabled:true,name:'Private name',notes:'Internal note',kind:'google',vendorId:'G-TEST'}]}
 const a=await rpc('console_marketing_draft',['save',0,c]);assert(a.ok);assert.equal((await rpc('console_marketing_draft',['save',0,c])).code,'conflict')
