@@ -21,6 +21,7 @@ declare
   new_revision bigint;
   new_release bigint;
   allowed_keys text[];
+  key_name text;
 begin
   guard := private.console_request('self', '', 0);
   if guard->>'ok' is distinct from 'true' then return guard; end if;
@@ -74,11 +75,11 @@ begin
   end if;
 
   merged_config := live_config;
-  foreach p_section in array allowed_keys loop
-    if draft_config ? p_section then
-      merged_config := jsonb_set(merged_config, array[p_section], draft_config->p_section, true);
+  foreach key_name in array allowed_keys loop
+    if draft_config ? key_name then
+      merged_config := jsonb_set(merged_config, array[key_name], draft_config->key_name, true);
     else
-      merged_config := merged_config - p_section;
+      merged_config := merged_config - key_name;
     end if;
   end loop;
 
@@ -87,9 +88,7 @@ begin
   returning revision into new_revision;
 
   insert into private.console_marketing_releases(revision, staff_user_id, action, section)
-  values (new_revision, actor, 'publish', case
-    when array_length(allowed_keys,1) = 1 then p_section
-    else p_section end)
+  values (new_revision, actor, 'publish', p_section)
   returning id into new_release;
 
   insert into public.staff_activity_log(staff_user_id, action, outcome, changes)
