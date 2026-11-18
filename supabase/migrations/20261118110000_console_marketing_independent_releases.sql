@@ -106,6 +106,17 @@ revoke all on function private.console_marketing_release_section(text,bigint,big
 grant execute on function private.console_marketing_release_section(text,bigint,bigint)
   to authenticated;
 
+-- Expose the authenticated RPC entry point while keeping implementation private.
+create or replace function public.console_marketing_release_section(
+  p_section text, p_revision bigint, p_expected_release bigint
+) returns jsonb
+language sql security invoker set search_path = ''
+as $select private.console_marketing_release_section(p_section,p_revision,p_expected_release)$;
+revoke all on function public.console_marketing_release_section(text,bigint,bigint)
+  from public, anon, service_role;
+grant execute on function public.console_marketing_release_section(text,bigint,bigint)
+  to authenticated;
+
 create or replace function private.console_marketing_release(
   p_action text, p_revision bigint, p_expected_release bigint, p_snippet text
 ) returns jsonb
