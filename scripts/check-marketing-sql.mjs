@@ -30,7 +30,7 @@ const kill=await rpc('console_marketing_release',['kill',null,pub2.data.id+1,'ta
 await set({...claims,aal:'aal1'});assert.equal((await rpc('console_marketing_draft',['get',null,null])).code,'mfa_required');await set(claims)
 await db.exec("reset role;update public.staff_members set role='growth';set role authenticated;");assert.equal((await rpc('console_marketing_draft',['get',null,null])).code,'access_denied')
 await db.exec('set role anon');assert.equal((await db.query('select public.website_marketing_release() c')).rows[0].c.defaults.description,'First');await assert.rejects(db.query('select * from private.console_marketing_drafts'))
-await db.exec('reset role;set role authenticated');
+await db.exec("reset role;update public.staff_members set role='owner';set role authenticated;");
 const latestDraft=(await rpc('console_marketing_draft',['get',null,null])).data.revision
 const sectionDraft=await rpc('console_marketing_draft',['save',latestDraft,{defaults:{description:'Second'},snippets:[{id:'section-tag',enabled:true,name:'Section tag',notes:'Secret',kind:'google',vendorId:'G-SECTION'}]}])
 assert(sectionDraft.ok)
