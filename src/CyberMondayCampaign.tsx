@@ -64,7 +64,7 @@ export function CyberMondayCampaign(){
    <div className="cyber-admin-actions">
     <button type="button" className="primary" onClick={save}>Save review draft</button>
     <button type="button" className="secondary" onClick={reset}>Reset preview</button>
-    <a target="_blank" rel="noopener noreferrer" href="https://vimbre-knuerb31c-donato-faiths-projects.vercel.app/cyber-monday?cyber_preview=1">Open website preview ↗</a>
+    <a target="_blank" rel="noopener noreferrer" href="https://vimbre-hefrpqtwq-donato-faiths-projects.vercel.app/cyber-monday?cyber_preview=1">Open website preview ↗</a>
    </div>
   </section>
  </section>
