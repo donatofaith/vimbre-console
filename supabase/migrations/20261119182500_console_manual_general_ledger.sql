@@ -53,6 +53,29 @@ values ('1000','Cash and bank','asset'),('1100','Accounts receivable','asset'),
 ('5300','Software subscriptions','expense'),('5400','Professional services','expense')
 on conflict (code) do nothing;
 
+-- Posted records cannot be changed; corrections must use a reversing journal.
+create or replace function private.console_gl_journal_guard()
+returns trigger language plpgsql set search_path to '' as $guard$
+begin
+ if old.status='posted' then raise exception 'Posted journal is immutable' using errcode='23514';end if;
+ return case when tg_op='DELETE' then old else new end;
+end $guard$;
+drop trigger if exists console_gl_journal_immutable on private.console_gl_journals;
+create trigger console_gl_journal_immutable before update or delete on private.console_gl_journals
+for each row execute function private.console_gl_journal_guard();
+
+create or replace function private.console_gl_lines_guard()
+returns trigger language plpgsql set search_path to '' as $guard$
+declare current_status text;
+begin
+ select status into current_status from private.console_gl_journals where id=coalesce(new.journal_id,old.journal_id);
+ if current_status='posted' then raise exception 'Posted journal lines are immutable' using errcode='23514';end if;
+ return case when tg_op='DELETE' then old else new end;
+end $guard$;
+drop trigger if exists console_gl_lines_immutable on private.console_gl_lines;
+create trigger console_gl_lines_immutable before insert or update or delete on private.console_gl_lines
+for each row execute function private.console_gl_lines_guard();
+
 create or replace function public.console_ledger_actions(
  p_action text, p_payload jsonb default '{}'::jsonb
 ) returns jsonb
