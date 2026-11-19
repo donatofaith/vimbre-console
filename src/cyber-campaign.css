@@ -1,0 +1,12 @@
+.cyber-admin{display:grid;gap:20px}.cyber-admin-intro{border:1px solid #cfdbec;border-radius:14px;background:#eef4ff;padding:23px}
+.cyber-admin-eyebrow{font-size:11px;font-weight:800;letter-spacing:.09em;color:#2458a3;text-transform:uppercase;margin:0 0 10px}
+.cyber-admin-intro h2{font-size:25px}.cyber-admin-intro>p:last-child{font-size:13px;max-width:760px;line-height:1.6;color:#526579}
+.cyber-admin-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}.cyber-admin-card{display:grid;align-content:start;gap:15px}
+.cyber-admin-card h3,.cyber-admin-review h3{font-size:18px;margin:0 0 4px}.cyber-admin-card label{font-size:13px;font-weight:600}
+.cyber-admin-card input[readonly]{background:#f2f5fa;color:#536477}.cyber-admin-card fieldset{border:1px solid #d8e2ee;border-radius:9px;padding:12px;display:grid;gap:7px}
+.cyber-admin-card legend{font-size:13px;font-weight:700}.cyber-admin-card .cyber-check{display:flex;align-items:center;gap:10px;min-height:39px}
+.cyber-check input{min-height:18px;width:18px;height:18px;accent-color:#2563eb}
+.cyber-admin-hint{font-size:12px;line-height:1.5;color:#526579;margin:0}.cyber-admin-review{display:grid;gap:13px}
+.cyber-admin-review li{font-size:13px;margin:7px 0;color:#44566f}.cyber-admin-actions{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.cyber-admin-actions a{font-size:13px;font-weight:700;min-height:44px;display:inline-flex;align-items:center}.cyber-admin-notice{color:#145a37;background:#ecf9f1;border-radius:8px;padding:10px;font-size:13px}
+@media(max-width:800px){.cyber-admin-grid{grid-template-columns:1fr}.cyber-admin-intro{padding:18px}.cyber-admin-card{padding:18px}}

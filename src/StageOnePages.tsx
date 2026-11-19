@@ -1,5 +1,6 @@
 import {useEffect,useState} from 'react'
 import {FinanceWorkspace} from './CompanyFinance'
+import {CyberMondayCampaign} from './CyberMondayCampaign'
 import {supabase} from './api'
 import './stage-one.css'
 import './billing-layout.css'
@@ -20,12 +21,12 @@ export function BillingPage({role}:{role:string}){
  const bills=invoices.filter(i=>i.company_name.toLowerCase().includes(search.trim().toLowerCase())&&(status==='all'||i.status===status))
  const active=subscriptions.filter(s=>s.status==='active'),overdue=invoices.filter(i=>['open','uncollectible'].includes(i.status))
  const total=(currency:string)=>active.filter(s=>s.currency.toUpperCase()===currency).reduce((a,s)=>a+s.amount_minor/(s.billing_interval==='year'?12:1),0)
- const tabs=[['overview','Overview'],['subscriptions','Subscriptions'],['invoices','Invoices'],['company-finances','Company finances']]
+ const tabs=[['overview','Overview'],['subscriptions','Subscriptions'],['invoices','Invoices'],['company-finances','Company finances'],...(role==='owner'?[['campaign','Cyber Monday preview']]:[])]
  return <section className="stage-page billing-page">
   <div className="page-heading"><div><h1 id="page-title" tabIndex={-1}>Billing</h1></div><button className="secondary" disabled={busy} onClick={()=>{setBusy(true);setRefresh(n=>n+1)}}>{busy?'Refreshing…':'Refresh'}</button></div>
   <Notice error={error} notice=""/>
   <nav className="billing-nav" aria-label="Billing sections">{tabs.map(([key,label])=><button key={key} className={view===key?'active':''} aria-current={view===key?'page':undefined} onClick={()=>{setView(key);setStatus('all');setSelected('')}}>{label}</button>)}</nav>
-  {view==='company-finances'?<FinanceWorkspace role={role} initialTab="overview"/>:<>
+  {view==='campaign'?<CyberMondayCampaign/>:view==='company-finances'?<FinanceWorkspace role={role} initialTab="overview"/>:<>
   {!error&&view==='overview'&&<><div className="billing-kpis"><article><span>Monthly recurring revenue</span><strong>{money(total('GBP'),'GBP')}</strong><small>GBP · {active.filter(s=>s.currency.toUpperCase()==='GBP').length} active</small></article><article><span>Monthly recurring revenue</span><strong>{money(total('USD'),'USD')}</strong><small>USD · {active.filter(s=>s.currency.toUpperCase()==='USD').length} active</small></article><article><span>Active subscriptions</span><strong>{active.length}</strong><small>Paying customers</small></article><article><span>Outstanding invoices</span><strong>{money(overdue.reduce((a,i)=>a+i.amount_due_minor-i.amount_paid_minor,0),invoices[0]?.currency||'GBP')}</strong><small>{overdue.length} awaiting payment</small></article></div>
   <div className="billing-overview-grid"><section className="card"><header><h2>Subscription activity</h2><button onClick={()=>setView('subscriptions')}>View all</button></header>{subscriptions.length?<div className="billing-mini-list">{subscriptions.slice(0,5).map(s=><div key={s.id}><span>{s.company_name}<small>{s.plan_name}</small></span><b className={'status status-'+s.status}>{billingLabel(s.status)}</b></div>)}</div>:<p className="billing-empty">No subscriptions yet</p>}</section><section className="card"><header><h2>Recent invoices</h2><button onClick={()=>setView('invoices')}>View all</button></header>{invoices.length?<div className="billing-mini-list">{invoices.slice(0,5).map(i=><div key={i.id}><span>{i.company_name}<small>{i.id}</small></span><b>{money(i.amount_due_minor,i.currency)}</b></div>)}</div>:<p className="billing-empty">No invoices yet</p>}</section></div></>}
   {view!=='overview'&&<div className="billing-records card"><div className="billing-toolbar"><div><h2>{view==='subscriptions'?'Subscriptions':'Invoices'}</h2></div><div className="billing-filters"><input aria-label="Search companies" placeholder="Search companies" value={search} onChange={e=>setSearch(e.target.value)}/><select aria-label="Status" value={status} onChange={e=>setStatus(e.target.value)}><option value="all">All statuses</option>{(view==='subscriptions'?['active','trialing','past_due','unpaid','canceled','incomplete']:['paid','open','draft','void','uncollectible']).map(s=><option key={s} value={s}>{billingLabel(s)}</option>)}</select></div></div>
