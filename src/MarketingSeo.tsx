@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { supabase } from "./api";
 import "./marketing.css";
+import { isPublicPagePath, pageChoices } from "./marketing-pages";
 type Snippet = {
   id: string;
   name: string;
@@ -128,6 +129,7 @@ export function MarketingSeo({ role }: { role: string }) {
     [error, setError] = useState(""),
     [snippet, setSnippet] = useState<Snippet | null>(null),
     [path, setPath] = useState("/"),
+    [pageChoice, setPageChoice] = useState("/"),
     [seo, setSeo] = useState<Page>({}),
     [json, setJson] = useState(""),
     [preview, setPreview] = useState(""),
@@ -135,7 +137,10 @@ export function MarketingSeo({ role }: { role: string }) {
     [liveReport, setLiveReport] = useState<LiveReport|null>(null);
   async function load() {
     const r = await api({ action: "get" });
-    setConfig({ ...empty, ...r.data.configuration });
+    const loaded: Config = { ...empty, ...r.data.configuration };
+    setConfig(loaded);
+    setSeo(loaded.pages[path] ?? {});
+    setJson(loaded.pages[path]?.structuredData ? JSON.stringify(loaded.pages[path].structuredData,null,2) : "");
     setRevision(r.data.revision);
     setHistory(r.history?.data ?? []);
     setReady(true);
@@ -153,6 +158,21 @@ export function MarketingSeo({ role }: { role: string }) {
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
   }, [dirty]);
+  const pageScoped = ["Tracking","SEO","Verification"].includes(tab);
+  const availablePages = pageChoices(Object.keys(config.pages));
+  function changePage(next:string,choice?:string){
+    if(choice)setPageChoice(choice);
+    setPath(next);
+    const data=config.pages[next]??{};
+    setSeo(data);
+    setJson(data.structuredData?JSON.stringify(data.structuredData,null,2):"");
+    setLiveReport(null);
+    setPreview("");
+  }
+  function choosePage(value:string){
+    if(value==="custom")changePage("","custom");
+    else changePage(value,value);
+  }
   function change(next: Config) {
     setConfig(next);
     setDirty(true);
@@ -258,6 +278,27 @@ export function MarketingSeo({ role }: { role: string }) {
               </button>
             ))}
           </nav>
+          {pageScoped && (
+            <section className="card marketing-page-picker" aria-label="Public page selection">
+              <div className="marketing-page-picker-intro">
+                <h2>Page selection</h2>
+                <p className="muted">Choose a page once to manage its settings and verify the same page on the live website.</p>
+              </div>
+              <div className="marketing-page-picker-fields">
+                <label htmlFor="marketing-page-select">Page
+                  <select id="marketing-page-select" value={pageChoice} onChange={e=>choosePage(e.target.value)}>
+                    {availablePages.map(p=><option key={p.path} value={p.path}>{p.label}</option>)}
+                    <option value="custom">Custom page path…</option>
+                  </select>
+                </label>
+                {pageChoice==="custom"&&<label htmlFor="marketing-custom-path">Custom page path
+                  <input id="marketing-custom-path" value={path} placeholder="/example-page" spellCheck={false} aria-invalid={!isPublicPagePath(path)} onChange={e=>changePage(e.target.value)}/>
+                </label>}
+              </div>
+              {pageChoice==="custom"&&!isPublicPagePath(path)&&<p className="marketing-page-warning" role="status">Enter a public path starting with / (without query parameters).</p>}
+              <p className="marketing-page-current">Selected path: <strong>{path||"None"}</strong></p>
+            </section>
+          )}
           {tab === "Tracking" && (
             <>
               <div className="marketing-heading">
@@ -330,7 +371,7 @@ export function MarketingSeo({ role }: { role: string }) {
                     </button>
                     <button
                       className="secondary"
-                      disabled={busy}
+                      disabled={busy || !isPublicPagePath(path)}
                       onClick={() =>
                         void run(async () => {
                           const r = await api({
@@ -353,7 +394,6 @@ export function MarketingSeo({ role }: { role: string }) {
                   </div>
                 </article>
               ))}
-              <Field label="Live page path" value={path} onChange={setPath} />
               {snippet && (
                 <form
                   className="card marketing-form"
@@ -539,47 +579,7 @@ export function MarketingSeo({ role }: { role: string }) {
               </section>
               <section className="card marketing-form">
                 <h2>Page settings</h2>
-                <div className="marketing-actions">
-                  {Object.keys(config.pages).map((p) => (
-                    <button
-                      key={p}
-                      className="secondary"
-                      onClick={() => {
-                        setPath(p);
-                        setSeo(config.pages[p]);
-                        setJson(
-                          config.pages[p].structuredData
-                            ? JSON.stringify(
-                                config.pages[p].structuredData,
-                                null,
-                                2,
-                              )
-                            : "",
-                        );
-                      }}
-                    >
-                      {p}
-                    </button>
-                  ))}
-                </div>
-                <Field label="Page path" value={path} onChange={setPath} />
-                <button
-                  className="secondary"
-                  onClick={() => {
-                    setSeo(config.pages[path] ?? {});
-                    setJson(
-                      config.pages[path]?.structuredData
-                        ? JSON.stringify(
-                            config.pages[path].structuredData,
-                            null,
-                            2,
-                          )
-                        : "",
-                    );
-                  }}
-                >
-                  Load page settings
-                </button>
+                <p className="muted">Editing <strong>{path || "no page selected"}</strong>. {config.pages[path] ? "A draft override exists for this page." : "This page uses the website defaults."} Apply changes to the draft before switching pages.</p>
                 {[
                   ["title", "Title"],
                   ["description", "Meta description"],
@@ -631,6 +631,7 @@ export function MarketingSeo({ role }: { role: string }) {
                 />
                 <div className="marketing-actions">
                   <button
+                    disabled={!isPublicPagePath(path)}
                     onClick={() => {
                       try {
                         const next = { ...seo };
@@ -650,6 +651,7 @@ export function MarketingSeo({ role }: { role: string }) {
                   </button>
                   <button
                     className="secondary"
+                    disabled={!isPublicPagePath(path)}
                     onClick={() => {
                       const pages = { ...config.pages };
                       delete pages[path];
@@ -661,7 +663,7 @@ export function MarketingSeo({ role }: { role: string }) {
                   </button>
                   <button
                     className="secondary"
-                    disabled={busy}
+                    disabled={busy || !isPublicPagePath(path)}
                     onClick={() =>
                       void run(async () => {
                         const r = await api({
@@ -904,7 +906,7 @@ export function MarketingSeo({ role }: { role: string }) {
                   <h2 id="marketing-live-title">Verify live website</h2>
                   <p className="muted">Compares the latest published settings with the real website. Unsaved changes are not tested.</p>
                 </div>
-                <button className="secondary" disabled={busy}
+                <button className="secondary" disabled={busy || (pageScoped && !isPublicPagePath(path))}
                   onClick={() => void run(async () => {
                     const result = await api({action:"verify_live",section:tab,path});
                     setLiveReport(result.data as LiveReport);
@@ -912,8 +914,6 @@ export function MarketingSeo({ role }: { role: string }) {
                   Check live output
                 </button>
               </div>
-              {["SEO","Verification","Tracking"].includes(tab)&&
-                <Field label="Page to verify (for example / or /blog)" value={path} onChange={setPath}/>}
               {liveReport&&liveReport.section===tab&&(
                 <div className="marketing-live-results" aria-live="polite">
                   <p className="marketing-live-summary"><strong>{liveReport.passed} of {liveReport.total} checks passed</strong>
