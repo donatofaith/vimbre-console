@@ -1,10 +1,11 @@
 import { createClient } from '@supabase/supabase-js'
-const allowed = new Set(['https://admin.vimbre.com','http://localhost:5173','http://127.0.0.1:5173',Deno.env.get('CONSOLE_ALLOWED_ORIGIN')].filter((v):v is string=>Boolean(v)))
+import { isConsoleOriginAllowed } from './origin.ts'
+const extraAllowedOrigin = Deno.env.get('CONSOLE_ALLOWED_ORIGIN')
 Deno.serve(async req=>{
  const origin=req.headers.get('origin')
- const headers={'Content-Type':'application/json','Cache-Control':'no-store','Vary':'Origin','Access-Control-Allow-Origin':origin&&allowed.has(origin)?origin:'https://admin.vimbre.com','Access-Control-Allow-Headers':'authorization, apikey, content-type, x-client-info, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version','Access-Control-Allow-Methods':'POST, OPTIONS'}
+ const headers={'Content-Type':'application/json','Cache-Control':'no-store','Vary':'Origin','Access-Control-Allow-Origin':isConsoleOriginAllowed(origin,extraAllowedOrigin)&&origin?origin:'https://admin.vimbre.com','Access-Control-Allow-Headers':'authorization, apikey, content-type, x-client-info, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version','Access-Control-Allow-Methods':'POST, OPTIONS'}
  const reply=(status:number,body:unknown)=>new Response(JSON.stringify(body),{status,headers})
- if(origin&&!allowed.has(origin))return reply(403,{ok:false,code:'access_denied'})
+ if(origin&&!isConsoleOriginAllowed(origin,extraAllowedOrigin))return reply(403,{ok:false,code:'access_denied'})
  if(req.method==='OPTIONS')return new Response(null,{status:204,headers})
  if(req.method!=='POST')return reply(405,{ok:false,code:'invalid_input'})
  const token=req.headers.get('authorization')?.match(/^Bearer (.+)$/i)?.[1]
