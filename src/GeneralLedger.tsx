@@ -1,5 +1,6 @@
 import {useCallback,useEffect,useMemo,useRef,useState} from 'react'
 import {supabase,message} from './api'
+import {BankReconciliation} from './BankReconciliation'
 import './general-ledger.css'
 
 type Account={id:string;code:string;name:string;kind:string;active:boolean}
@@ -21,7 +22,7 @@ export function GeneralLedger({role}:{role:string}){
  const permitted=role==='owner'||role==='finance'
  const [data,setData]=useState<Data|null>(null),[busy,setBusy]=useState(false),[loading,setLoading]=useState(true)
  const [error,setError]=useState(''),[notice,setNotice]=useState('')
- const [view,setView]=useState<'journals'|'balances'|'accounts'>('journals')
+ const [view,setView]=useState<'journals'|'balances'|'accounts'|'reconcile'>('journals')
  const [date,setDate]=useState(localDate()),[memo,setMemo]=useState('')
  const [lines,setLines]=useState<EditorLine[]>([{...blankLine(),side:'debit'},{...blankLine(),side:'credit'}])
  const [expanded,setExpanded]=useState<string|null>(null)
@@ -52,7 +53,7 @@ export function GeneralLedger({role}:{role:string}){
   {loading?<p role="status">Loading the ledger…</p>:data&&<>
    <div className="gl-info">Manual accounting only · GBP · Posted journal entries are immutable · Corrections use reversals</div>
    <nav className="gl-tabs" aria-label="Ledger sections">
-    {([['journals','Journals'],['balances','Trial balance'],['accounts','Chart of accounts']] as const).map(([id,label])=><button type="button" key={id} onClick={()=>setView(id)} aria-current={view===id?'page':undefined} className={view===id?'active':''}>{label}</button>)}
+    {([['journals','Journals'],['balances','Trial balance'],['accounts','Chart of accounts'],['reconcile','Bank reconciliation']] as const).map(([id,label])=><button type="button" key={id} onClick={()=>setView(id)} aria-current={view===id?'page':undefined} className={view===id?'active':''}>{label}</button>)}
    </nav>
    {view==='journals'&&<>
     <form className="card gl-editor" onSubmit={e=>void create(e)}>
@@ -81,7 +82,8 @@ export function GeneralLedger({role}:{role:string}){
    </>}
    {view==='balances'&&<div className="card gl-balance"><h3>Trial balance</h3><p>Only posted GBP journals are included. This is not a Stripe, cash or bank reconciliation report.</p><div className="table-wrap">
     <table><thead><tr><th>Account</th><th>Debit</th><th>Credit</th></tr></thead><tbody>{data.trial_balance.map(a=><tr key={a.account_id}><td data-label="Account">{a.code} · {a.name}</td><td data-label="Debit">{pounds(Math.max(a.debit_minor-a.credit_minor,0))}</td><td data-label="Credit">{pounds(Math.max(a.credit_minor-a.debit_minor,0))}</td></tr>)}</tbody></table></div></div>}
-   {view==='accounts'&&<div className="card gl-balance"><h3>Chart of accounts</h3><p>Starter accounts for manual bookkeeping. New account management and bank reconciliation are not included in this release.</p><div className="table-wrap"><table><thead><tr><th>Code</th><th>Account</th><th>Type</th></tr></thead><tbody>{data.accounts.map(a=><tr key={a.id}><td data-label="Code">{a.code}</td><td data-label="Account">{a.name}</td><td data-label="Type">{a.kind}</td></tr>)}</tbody></table></div></div>}
+   {view==='reconcile'&&<BankReconciliation role={role}/>}
+   {view==='accounts'&&<div className="card gl-balance"><h3>Chart of accounts</h3><p>Starter accounts for manual bookkeeping. New account management is not included in this release. Manual GBP statement reconciliation is available in its own tab.</p><div className="table-wrap"><table><thead><tr><th>Code</th><th>Account</th><th>Type</th></tr></thead><tbody>{data.accounts.map(a=><tr key={a.id}><td data-label="Code">{a.code}</td><td data-label="Account">{a.name}</td><td data-label="Type">{a.kind}</td></tr>)}</tbody></table></div></div>}
   </>}
  </section>
 }
