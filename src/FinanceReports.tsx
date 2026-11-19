@@ -9,11 +9,11 @@ export function MoneyReport(){
  const [tab,setTab]=useState<'overview'|'performance'|'costs'|'sources'>('overview')
  const hasBilling=Boolean(data?.billing_ready)
  const hasHistory=Boolean(data?.history_ready)
- const numeric=(value:number|null,required:boolean)=>required?money(value):'Not verified'
+ const numeric=(value:number|null,required:boolean)=>required?money(value):'—'
  const metricCards=[
   ['Monthly recurring revenue',numeric(data?.mrr??null,hasBilling)],
   ['Annual run rate',numeric(data?.arr??null,hasBilling)],
-  ['Paying companies',hasBilling?String(data?.paying_companies??0):'Not verified'],
+  ['Paying companies',hasBilling?String(data?.paying_companies??0):'—'],
   ['Average per paying company',numeric(data?.average_company??null,hasBilling)]
  ]
  const performance=[
@@ -21,30 +21,29 @@ export function MoneyReport(){
   ['Revenue from upgrades',numeric(data?.upgrades??null,hasBilling&&hasHistory)],
   ['Revenue lost to downgrades',numeric(data?.downgrades??null,hasBilling&&hasHistory)],
   ['Lost recurring billing',numeric(data?.lost_billing??null,hasBilling&&hasHistory)],
-  ['Companies lost',hasBilling&&hasHistory?String(data?.companies_lost??0):'Not verified'],
-  ['Company churn',hasBilling&&hasHistory?percent(data?.churn_percent):'Not verified'],
-  ['Billing retention',hasBilling&&hasHistory?percent(data?.retention_percent):'Not verified'],
-  ['Monthly growth',hasBilling&&hasHistory?percent(data?.growth_percent):'Not verified'],
-  ['Trial-to-paid conversion',data?.trial_to_paid_percent!=null?percent(data.trial_to_paid_percent):'Needs eligible trial history']
+  ['Companies lost',hasBilling&&hasHistory?String(data?.companies_lost??0):'—'],
+  ['Company churn',hasBilling&&hasHistory?percent(data?.churn_percent):'—'],
+  ['Billing retention',hasBilling&&hasHistory?percent(data?.retention_percent):'—'],
+  ['Monthly growth',hasBilling&&hasHistory?percent(data?.growth_percent):'—'],
+  ['Trial-to-paid conversion',data?.trial_to_paid_percent!=null?percent(data.trial_to_paid_percent):'—']
  ]
  const renderMetrics=(items:string[][])=><div className="metrics finance-report-metrics">
-  {items.map(([name,value])=><article className="card" key={name}><h2>{name}</h2><strong className="metric">{value}</strong></article>)}
+  {items.map(([name,value])=><article className="card" key={name}><h2>{name}</h2><strong className="metric" aria-label={value==='—'?'Not yet available':undefined}>{value}</strong></article>)}
  </div>
  return <section className="report-page finance-money-report">
   <ReportHeading title="Money" refresh={refresh}/>
   <p className="muted finance-report-intro">Verified recurring revenue, financial performance and the business costs you record. All GBP amounts exclude VAT.</p>
   <ReportState error={error} loading={loading}/>
   {data&&!loading&&!error&&<>
-   <div className="finance-status-strip" aria-label="Financial reporting data availability">
-    <div><span>Stripe billing</span><strong>{hasBilling?'Verified snapshot':'Awaiting verified records'}</strong></div>
-    <div><span>Month-on-month history</span><strong>{hasHistory?'Available':'Not yet available'}</strong></div>
-    <div><span>Snapshot</span><strong>{data.snapshot_day}</strong></div>
+   <div className="finance-summary-bar">
+    <div className="finance-summary-main"><span className="finance-summary-indicator" aria-hidden="true"/><span><strong>{hasBilling?'Stripe billing recorded':'No verified subscription revenue yet'}</strong><small>Snapshot {data.snapshot_day}</small></span></div>
+    <button type="button" onClick={()=>setTab('sources')}>View data status</button>
    </div>
    <nav className="finance-report-tabs" aria-label="Money report sections">
     {([['overview','Overview'],['performance','Performance'],['costs','Costs and cash'],['sources','Data sources']] as const).map(([id,label])=><button type="button" key={id} className={tab===id?'active':''} aria-current={tab===id?'page':undefined} onClick={()=>setTab(id)}>{label}</button>)}
    </nav>
    {tab==='overview'&&<>
-    {!hasBilling&&<div className="finance-inline-note" role="status"><strong>Revenue is not yet verified.</strong> No live subscription events have been recorded in the Console's financial snapshot. This doesn't mean the Stripe connection is down. <Link to="/billing">Review billing records</Link></div>}
+    {!hasBilling&&<p className="finance-availability-note">Revenue will appear when verified live Stripe billing records reach the Console. Dashes mean unavailable data, not zero. <Link to="/billing">View billing</Link></p>}
     {renderMetrics(metricCards)}
     <section className="card finance-report-panel">
      <div className="finance-panel-heading"><div><h2>Recurring billing trend</h2><p>Recorded billing snapshots, not estimates.</p></div><Link to="/billing">View subscriptions</Link></div>
