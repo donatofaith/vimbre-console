@@ -9,6 +9,9 @@ export function MoneyReport(){
  const [tab,setTab]=useState<'overview'|'performance'|'costs'|'sources'>('overview')
  const hasBilling=Boolean(data?.billing_ready)
  const hasHistory=Boolean(data?.history_ready)
+ const hasMargin=typeof data?.margin_percent==='number'
+ const hasRunway=typeof data?.runway_months==='number'
+ const hasConversion=typeof data?.trial_to_paid_percent==='number'
  const numeric=(value:number|null,required:boolean)=>required?money(value):'—'
  const metricCards=[
   ['Monthly recurring revenue',numeric(data?.mrr??null,hasBilling)],
@@ -36,7 +39,7 @@ export function MoneyReport(){
   <ReportState error={error} loading={loading}/>
   {data&&!loading&&!error&&<>
    <div className="finance-summary-bar">
-    <div className="finance-summary-main"><span className="finance-summary-indicator" aria-hidden="true"/><span><strong>{hasBilling?'Stripe billing recorded':'No verified subscription revenue yet'}</strong><small>Snapshot {data.snapshot_day}</small></span></div>
+    <div className="finance-summary-main"><span className="finance-summary-indicator" aria-hidden="true"/><span><strong>{hasBilling?'Stripe billing recorded':'No paid subscription revenue recorded'}</strong><small>Snapshot {data.snapshot_day}</small></span></div>
     <button type="button" onClick={()=>setTab('sources')}>View data status</button>
    </div>
    <nav className="finance-report-tabs" aria-label="Money report sections">
@@ -56,22 +59,23 @@ export function MoneyReport(){
     {renderMetrics(performance)}
    </>}
    {tab==='costs'&&<>
+    <p className="finance-availability-note">A dash means there isn't enough recorded information to calculate that figure. Margin requires billed revenue, direct costs and exchange rates; runway needs a cash balance and three months of spending; conversion needs completed trials.</p>
     {renderMetrics([
-     ['Margin after AI and direct costs',data.margin_percent==null?'Needs verified inputs':percent(data.margin_percent)],
-     ['Cash runway',data.runway_months==null?'Needs three months of costs':Number(data.runway_months).toFixed(1)+' months'],
-     ['Trial-to-paid conversion',data.trial_to_paid_percent==null?'Needs trial history':percent(data.trial_to_paid_percent)]
+     ['Margin after AI and direct costs',hasMargin?percent(data!.margin_percent):'—'],
+     ['Cash runway',hasRunway?Number(data!.runway_months).toFixed(1)+' months':'—'],
+     ['Trial-to-paid conversion',hasConversion?percent(data!.trial_to_paid_percent):'—']
     ])}
-    <details className="card finance-costs-input" open><summary>Monthly financial inputs</summary><FinanceForm initial={data.input} saved={refresh}/></details>
+    <section className="finance-costs-input"><h2 className="finance-inputs-heading">Record monthly financial inputs</h2><p className="muted">These amounts aren't supplied by Stripe. Enter them when they are available.</p><FinanceForm initial={data.input} saved={refresh}/></section>
     <div className="finance-links-grid"><Link className="finance-navigation-card" to="/billing"><strong>Company finances</strong><span>Manage expenses, salary payments and recurring costs in Billing</span></Link><button className="finance-navigation-card" type="button" onClick={()=>setTab('sources')}><strong>How calculations work</strong><span>View the required source data and reporting rules</span></button></div>
    </>}
    {tab==='sources'&&<div className="card finance-report-panel">
     <h2>Data sources and completeness</h2>
     <dl className="finance-source-list">
-     <div><dt>Stripe live subscriptions</dt><dd>{hasBilling?'Verified in latest financial snapshot':'Not verified in financial snapshot'}</dd></div>
-     <div><dt>Previous month-end snapshot</dt><dd>{hasHistory?'Available':'Required for comparisons and churn'}</dd></div>
+     <div><dt>Stripe subscription revenue</dt><dd>{hasBilling?'Billing records included in the snapshot':'No paid subscriptions recorded in this snapshot; payment events have not been verified'}</dd></div>
+     <div><dt>Previous month-end snapshot</dt><dd>{hasHistory?'Available':'No prior verified month-end snapshot yet'}</dd></div>
      <div><dt>Other-currency subscriptions</dt><dd>{data.other_currency_companies>0?data.other_currency_companies+' companies omitted from GBP totals':'None recorded in the latest snapshot'}</dd></div>
-     <div><dt>Margins</dt><dd>Require verified billing, AI usage costs, other direct costs and a dated USD-to-GBP rate.</dd></div>
-     <div><dt>Cash runway</dt><dd>Uses recorded cash and the average of the previous three complete months of cash spending.</dd></div>
+     <div><dt>Margins</dt><dd>{hasMargin?'Available':'Not calculable yet: revenue, direct costs or currency conversion is missing'}</dd></div>
+     <div><dt>Cash runway</dt><dd>{hasRunway?'Available':'No complete three-month spending history and cash balance recorded yet'}</dd></div>
      <div><dt>Complimentary plans</dt><dd>Grant product access but are excluded from paid recurring revenue.</dd></div>
     </dl>
     <p className="muted">The financial reports never treat missing billing events as customer payments. More detailed subscription and invoice records are available in <Link to="/billing">Billing</Link>.</p>
