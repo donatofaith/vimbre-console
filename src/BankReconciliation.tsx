@@ -8,7 +8,7 @@ type Candidate={id:number;account_id:string;amount_minor:number;booked_on:string
 type Data={profiles:Profile[];statements:Statement[];candidates:Candidate[];currency:'GBP';manual_only:boolean;max_items:number}
 const pounds=(pence:number)=>new Intl.NumberFormat('en-GB',{style:'currency',currency:'GBP'}).format(pence/100)
 const localDay=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/London',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())
-const pence=(v:string)=>{if(!/^\\d+(?:\\.\\d{1,2})?$/.test(v))return null;const [whole,fraction='']=v.split('.');const amount=Number(whole)*100+Number(fraction.padEnd(2,'0'));return Number.isSafeInteger(amount)&&amount>0?amount:null}
+const pence=(v:string)=>{if(!/^\d+(?:\.\d{1,2})?$/.test(v))return null;const [whole,fraction='']=v.split('.');const amount=Number(whole)*100+Number(fraction.padEnd(2,'0'));return Number.isSafeInteger(amount)&&amount>0?amount:null}
 async function bankAction(action:'list'|'create_profile'|'add_line'|'match'|'unmatch',payload:Record<string,unknown>={}):Promise<any>{
  const {data,error}=await supabase.rpc('console_bank_reconcile',{p_action:action,p_payload:payload})
  if(error||!data?.ok)throw Error(error?.message||message(data?.code||'unavailable'))
