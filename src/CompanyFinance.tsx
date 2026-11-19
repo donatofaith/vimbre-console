@@ -2,13 +2,14 @@ import {Fragment,useCallback,useEffect,useMemo,useRef,useState} from 'react'
 import {supabase,message} from './api'
 import './company-finance.css'
 import {RecurringCosts} from './RecurringCosts'
+import {buildCostRegister,costRegisterCsv,summarizeCostRegister} from './finance-register'
 
 type Expense={id:string;description:string;vendor:string|null;category:string;notes:string|null;amount_minor:number;currency:'GBP'|'USD'|'NGN';incurred_on:string;due_on:string|null;status:'paid'|'unpaid';paid_on:string|null;payment_reference:string|null;receipt_path:string|null;gbp_minor:number|null}
 type Staff={user_id:string;full_name:string}
 type SalaryProfile={id:string;staff_user_id:string;staff_name:string;monthly_amount_minor:number;currency:'GBP'|'USD'|'NGN';effective_from:string;ends_on:string|null}
 type SalaryPayment={id:string;salary_profile_id:string;pay_month:string;amount_minor:number;currency:'GBP'|'USD'|'NGN';due_on:string;status:'due'|'paid';paid_on:string|null;payment_reference:string|null;receipt_path:string|null;staff_name:string;staff_user_id:string}
 type FinanceData={month:string;staff:Staff[];expenses:Expense[];salary_profiles:SalaryProfile[];salary_payments:SalaryPayment[];ai:{customer_usd:number;customer_calls:number;estimated_calls:number;internal_usd:number;internal_calls:number;total_usd:number;gbp_minor:number|null;usd_to_gbp:number|null;ngn_to_gbp:number|null;fx_date:string|null}}
-type Props={role:string;initialTab?:'overview'|'expenses'|'salaries'|'recurring'}
+type Props={role:string;initialTab?:'overview'|'expenses'|'salaries'|'recurring'|'register'}
 const today=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/London',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())
 const currentMonth=()=>today().slice(0,7)
 const nextMonth=()=>{const d=new Date(today()+'T12:00:00Z');d.setUTCDate(1);d.setUTCMonth(d.getUTCMonth()+1);return d.toISOString().slice(0,7)+'-01'}
@@ -85,11 +86,17 @@ export function FinanceWorkspace({role,initialTab='overview'}:Props){
  const profiles=data?.salary_profiles||[]
  const activeStaff=data?.staff||[]
  const monthLabel=new Date(month+'-01T00:00:00').toLocaleDateString('en-GB',{month:'long',year:'numeric'})
+ const register=useMemo(()=>buildCostRegister(data?.expenses??[],data?.salary_payments??[],{usd_to_gbp:rates.usd_to_gbp,ngn_to_gbp:rates.ngn_to_gbp}),[data,rates.usd_to_gbp,rates.ngn_to_gbp])
+ const [registerSource,setRegisterSource]=useState<'all'|'Expense'|'Payroll'>('all')
+ const [registerStatus,setRegisterStatus]=useState<'all'|'Paid'|'Unpaid'|'Due'>('all')
+ const filteredRegister=register.filter(e=>(registerSource==='all'||e.source===registerSource)&&(registerStatus==='all'||e.status===registerStatus))
+ const registerTotals=summarizeCostRegister(filteredRegister)
+ function exportRegister(){const csv=costRegisterCsv(filteredRegister);const blob=new Blob([csv],{type:'text/csv;charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='vimbre-operating-costs-'+month+'.csv';a.click();URL.revokeObjectURL(url)}
  const categoryTotals=useMemo(()=>categories.map(([key,name])=>({key,name,total:(data?.expenses||[]).filter(e=>e.category===key).reduce((n,e)=>n+(e.gbp_minor??0),0)})).filter(x=>x.total>0),[data])
  if(!finance)return <section className="company-finance"><div className="card"><h2>Finance access required</h2><p>Only the Owner and Finance roles can manage company expenses and salaries.</p></div></section>
  return <section className="company-finance">
   <div className="finance-heading"><div><h2>Company finances</h2><p>Expenses, AI usage and in-house salary commitments.</p></div><label className="finance-month">Month<input type="month" value={month} onChange={e=>setMonth(e.target.value)}/></label></div>
-  <div className="finance-tabs" role="tablist" aria-label="Company finances">{[['overview','Overview'],['expenses','Expenses'],['recurring','Recurring costs'],['salaries','Salaries']].map(([key,name])=><button key={key} role="tab" aria-selected={tab===key} className={tab===key?'active':''} onClick={()=>setTab(key as typeof tab)}>{name}</button>)}</div>
+  <div className="finance-tabs" role="tablist" aria-label="Company finances">{[['overview','Overview'],['expenses','Expenses'],['recurring','Recurring costs'],['salaries','Salaries'],['register','Cost register']].map(([key,name])=><button key={key} role="tab" aria-selected={tab===key} className={tab===key?'active':''} onClick={()=>setTab(key as typeof tab)}>{name}</button>)}</div>
   {error&&<p className="error" role="alert">{error}</p>}{notice&&<p className="finance-notice" role="status">{notice}</p>}
   {loading?<p role="status">Loading company finances…</p>:data&&<>
    {tab==='overview'&&<><div className="finance-metrics"><article className="card"><span>Recorded expenses · {monthLabel}</span><strong>{expenseUnconverted+salaryUnconverted||(aiGbp===null&&rates.total_usd>0)?'Incomplete total':fmt(totalGbp,'GBP')}</strong><small>{expenseUnconverted+salaryUnconverted?expenseUnconverted+salaryUnconverted+' payments need exchange rates.':'Includes manual expenses, AI and salary commitments'}</small></article><article className="card"><span>Paid expenses</span><strong>{data.expenses.some(e=>e.status==='paid'&&e.gbp_minor===null)||salaryUnconverted?'Incomplete total':fmt(paidGbp,'GBP')}</strong><small>Recorded as paid · excludes amounts needing FX conversion</small></article><article className="card"><span>Outstanding</span><strong>{data.expenses.some(e=>e.status==='unpaid'&&e.gbp_minor===null)||salaryUnconverted?'Incomplete total':fmt(unpaidGbp,'GBP')}</strong><small>Unpaid expenses and salaries · FX required for non-GBP totals</small></article><article className="card"><span>Projected month-end</span><strong>{expenseUnconverted+salaryUnconverted?'Incomplete total':fmt(projected,'GBP')}</strong><small>{isCurrent?'Run-rate estimate, not a booked amount':'Recorded total for this month'}</small></article></div>
@@ -124,6 +131,13 @@ export function FinanceWorkspace({role,initialTab='overview'}:Props){
        </article>)}</div>:<p className="finance-empty">No expenses recorded for {monthLabel}.</p>}
      </div>
    </>}
+   {tab==='register'&&<div className="card finance-register">
+    <div className="finance-register-header"><div><h3>Operating cost register</h3><p>Expense and payroll records from {monthLabel}. This is not a general ledger or verified bank statement.</p></div><button className="secondary" type="button" disabled={!filteredRegister.length} onClick={exportRegister}>Export CSV</button></div>
+    <div className="finance-register-filters"><label>Source<select value={registerSource} onChange={e=>setRegisterSource(e.target.value as typeof registerSource)}><option value="all">All sources</option><option value="Expense">Expenses</option><option value="Payroll">Payroll</option></select></label><label>Status<select value={registerStatus} onChange={e=>setRegisterStatus(e.target.value as typeof registerStatus)}><option value="all">All statuses</option><option value="Paid">Paid</option><option value="Unpaid">Unpaid</option><option value="Due">Due</option></select></label></div>
+    <div className="finance-register-summary"><span>{registerTotals.count} records</span><span>{registerTotals.paidCount} paid</span><span>{registerTotals.pendingCount} outstanding</span></div>
+    {registerTotals.missingFx>0&&<p className="finance-warning">{registerTotals.missingFx} records lack GBP conversions. GBP amounts shown below are partial and must not be treated as complete totals.</p>}
+    {filteredRegister.length?<div className="table-wrap finance-register-table"><table><thead><tr><th>Recorded</th><th>Details</th><th>Source</th><th>Original amount</th><th>GBP equivalent</th><th>Status</th></tr></thead><tbody>{filteredRegister.map(entry=><tr key={entry.id}><td data-label="Recorded">{entry.recorded_on}</td><td data-label="Details"><strong>{entry.name}</strong><small>{entry.party}</small></td><td data-label="Source">{entry.source}</td><td data-label="Original amount">{fmt(entry.amount_minor,entry.currency)}</td><td data-label="GBP equivalent">{entry.gbp_minor===null?'FX unavailable':fmt(entry.gbp_minor,'GBP')}</td><td data-label="Status">{entry.status}</td></tr>)}</tbody></table></div>:<p className="finance-empty">No recorded operating costs match these filters for {monthLabel}.</p>}
+   </div>}
    {tab==='recurring'&&<RecurringCosts onChange={()=>void load()}/>}
    {tab==='salaries'&&<>
     <div className="finance-section-heading"><div><h3>In-house salaries</h3><p>Manage each staff member's agreed monthly pay separately from monthly payment records.</p></div></div>
