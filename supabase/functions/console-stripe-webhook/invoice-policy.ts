@@ -18,9 +18,11 @@ export function projectStripeInvoice(invoice:StripeInvoice,sub:{id:string;custom
     typeof invoice.id!=='string'||!/^in_[a-zA-Z0-9]+$/.test(invoice.id)||
     subscriptionId!==sub.id||!customer||invoiceCustomer!==customer||
     typeof invoice.currency!=='string'||invoice.currency!==priceCurrency||
+    typeof invoice.amount_due!=='number'||typeof invoice.amount_paid!=='number'||
     !Number.isSafeInteger(invoice.amount_due)||!Number.isSafeInteger(invoice.amount_paid)||
     Number(invoice.amount_due)<0||Number(invoice.amount_paid)<0||
-    !Number.isSafeInteger(invoice.attempt_count??0)||Number(invoice.attempt_count??0)<0)
+    (invoice.attempt_count!=null&&typeof invoice.attempt_count!=='number')||
+    !Number.isSafeInteger(Number(invoice.attempt_count??0))||Number(invoice.attempt_count??0)<0)
     throw Error('Invoice does not match a verified subscription')
  const hosted=typeof invoice.hosted_invoice_url==='string'&&invoice.hosted_invoice_url.startsWith('https://invoice.stripe.com/')?
     invoice.hosted_invoice_url:null
