@@ -68,8 +68,14 @@ create or replace function private.console_gl_lines_guard()
 returns trigger language plpgsql set search_path to '' as $guard$
 declare current_status text;
 begin
- select status into current_status from private.console_gl_journals where id=coalesce(new.journal_id,old.journal_id);
- if current_status='posted' then raise exception 'Posted journal lines are immutable' using errcode='23514';end if;
+ if tg_op in ('UPDATE','DELETE') then
+  select status into current_status from private.console_gl_journals where id=old.journal_id;
+  if current_status='posted' then raise exception 'Posted journal lines are immutable' using errcode='23514';end if;
+ end if;
+ if tg_op in ('UPDATE','INSERT') then
+  select status into current_status from private.console_gl_journals where id=new.journal_id;
+  if current_status='posted' then raise exception 'Posted journal lines are immutable' using errcode='23514';end if;
+ end if;
  return case when tg_op='DELETE' then old else new end;
 end $guard$;
 drop trigger if exists console_gl_lines_immutable on private.console_gl_lines;
