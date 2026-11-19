@@ -21,9 +21,12 @@ type Config = {
   snippets: Snippet[];
   verification: { name: string; content: string }[];
   robots: string;
+  llms: string;
   sitemapExcludes: string[];
   redirects: { from: string; to: string; status: number }[];
 };
+type LiveCheck = {label:string;expected:string;actual:string;passed:boolean;verified_at:string};
+type LiveReport = {section:string;path:string;passed:number;total:number;checks:LiveCheck[];note:string};
 type Release = {
   id: number;
   revision: number;
@@ -38,6 +41,7 @@ const empty: Config = {
   snippets: [],
   verification: [],
   robots: "",
+  llms: "",
   sitemapExcludes: [],
   redirects: [],
 };
@@ -127,7 +131,8 @@ export function MarketingSeo({ role }: { role: string }) {
     [seo, setSeo] = useState<Page>({}),
     [json, setJson] = useState(""),
     [preview, setPreview] = useState(""),
-    [cachePending, setCachePending] = useState(false);
+    [cachePending, setCachePending] = useState(false),
+    [liveReport, setLiveReport] = useState<LiveReport|null>(null);
   async function load() {
     const r = await api({ action: "get" });
     setConfig({ ...empty, ...r.data.configuration });
@@ -135,6 +140,7 @@ export function MarketingSeo({ role }: { role: string }) {
     setHistory(r.history?.data ?? []);
     setReady(true);
     setDirty(false);
+    setLiveReport(null);
   }
   useEffect(() => {
     if (role === "owner") void load().catch((e) => setError(e.message));
@@ -151,6 +157,7 @@ export function MarketingSeo({ role }: { role: string }) {
     setConfig(next);
     setDirty(true);
     setNotice("");
+    setLiveReport(null);
   }
   async function run(work: () => Promise<void>) {
     if (busy) return;
@@ -182,7 +189,7 @@ export function MarketingSeo({ role }: { role: string }) {
     });
     setCachePending(r.cache === "pending");
     await load();
-    setNotice(r.warning || "Published to the website.");
+    setNotice(r.warning || "Published to the website. Use Check live output to verify the result.");
   }
   if (role !== "owner") return <h1>You do not have access</h1>;
   return (
@@ -753,6 +760,19 @@ export function MarketingSeo({ role }: { role: string }) {
                 }
               />
               <p>Pages marked noindex are excluded automatically.</p>
+              <Field
+                label="llms.txt override. Leave blank to retain Vimbre's existing public description."
+                value={config.llms ?? ""}
+                multiline
+                onChange={(llms) => change({ ...config, llms })}
+              />
+              <div className="marketing-crawler-links">
+                <a href="https://vimbre.com/llms.txt" target="_blank" rel="noopener noreferrer">View live llms.txt</a>
+                <a href="https://vimbre.com/robots.txt" target="_blank" rel="noopener noreferrer">View live robots.txt</a>
+                <a href="https://vimbre.com/sitemap.xml" target="_blank" rel="noopener noreferrer">View live sitemap.xml</a>
+              </div>
+              <p className="muted">Publish Crawlers to update llms.txt, robots.txt, and sitemap exclusions together. Other Marketing & SEO sections remain unchanged.</p>
+
             </section>
           )}
           {tab === "Redirects" && (
@@ -875,6 +895,43 @@ export function MarketingSeo({ role }: { role: string }) {
                   </button>
                 </article>
               ))}
+            </section>
+          )}
+          {tab !== "History" && (
+            <section className="card marketing-form marketing-live-check" aria-labelledby="marketing-live-title">
+              <div className="marketing-heading">
+                <div>
+                  <h2 id="marketing-live-title">Verify live website</h2>
+                  <p className="muted">Compares the latest published settings with the real website. Unsaved changes are not tested.</p>
+                </div>
+                <button className="secondary" disabled={busy}
+                  onClick={() => void run(async () => {
+                    const result = await api({action:"verify_live",section:tab,path});
+                    setLiveReport(result.data as LiveReport);
+                  })}>
+                  Check live output
+                </button>
+              </div>
+              {["SEO","Verification","Tracking"].includes(tab)&&
+                <Field label="Page to verify (for example / or /blog)" value={path} onChange={setPath}/>}
+              {liveReport&&liveReport.section===tab&&(
+                <div className="marketing-live-results" aria-live="polite">
+                  <p className="marketing-live-summary"><strong>{liveReport.passed} of {liveReport.total} checks passed</strong>
+                    <span>Verified against {liveReport.path==="/"?"home":liveReport.path}</span></p>
+                  {liveReport.checks.length===0&&<p>No published settings were found to compare in this section.</p>}
+                  <div className="marketing-live-list">
+                    {liveReport.checks.map((check,i)=>(
+                      <details key={i} className={check.passed?"marketing-check-pass":"marketing-check-fail"}>
+                        <summary><span aria-hidden="true">{check.passed?"✓":"!"}</span> {check.label}
+                          <strong>{check.passed?"Matches live":"Does not match"}</strong></summary>
+                        <div><p><strong>Expected</strong><code>{check.expected}</code></p>
+                          <p><strong>Live website</strong><code>{check.actual}</code></p></div>
+                      </details>
+                    ))}
+                  </div>
+                  <p className="muted">{liveReport.note}</p>
+                </div>
+              )}
             </section>
           )}
           {preview && (

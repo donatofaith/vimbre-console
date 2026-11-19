@@ -124,3 +124,23 @@
 @media (max-width: 480px) {
   .marketing-footer { flex-direction: column; }
 }
+
+/* Stage 4: crawler controls and transparent published-vs-live verification. */
+.marketing-crawler-links{display:flex;align-items:center;flex-wrap:wrap;gap:10px 22px}
+.marketing-crawler-links a{font-size:13px;font-weight:600;color:#2563eb;text-decoration:underline;text-underline-offset:3px;min-height:40px;display:inline-flex;align-items:center}
+.marketing-live-check{gap:14px}
+.marketing-live-check .marketing-heading h2{margin:0}
+.marketing-live-check .marketing-heading p{margin:6px 0 0}
+.marketing-live-results{border-top:1px solid #d8e3ee;padding-top:12px;display:grid;gap:12px}
+.marketing-live-summary{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;font-size:13px}
+.marketing-live-summary span{color:#526579}
+.marketing-live-list{display:grid;gap:8px;max-height:420px;overflow:auto}
+.marketing-live-list details{border:1px solid #d8e3ee;border-radius:9px;padding:0;overflow:hidden}
+.marketing-live-list summary{display:flex;gap:8px;align-items:center;padding:11px 14px;cursor:pointer;font-size:13px}
+.marketing-live-list summary>strong{margin-left:auto;font-size:12px}
+.marketing-check-pass summary>span{color:#13804c}
+.marketing-check-fail{border-color:#d5a18f!important}
+.marketing-check-fail summary>span,.marketing-check-fail summary>strong{color:#ae4b30}
+.marketing-live-list details>div{padding:12px 14px;border-top:1px solid #e1e8f0;display:grid;gap:10px}
+.marketing-live-list details p{display:grid;gap:4px;margin:0;font-size:12px}
+.marketing-live-list code{display:block;padding:8px;max-height:125px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.5 ui-monospace,monospace;background:#f5f7fa;border-radius:7px}
