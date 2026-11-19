@@ -148,7 +148,8 @@ begin
   from private.console_gl_lines l
   join private.console_gl_journals j on j.id=l.journal_id
   join private.console_bank_profiles b on b.ledger_account_id=l.account_id
-  where l.id=matched_line_id and b.id=statement.profile_id;
+  where l.id=matched_line_id and b.id=statement.profile_id
+    and not exists(select 1 from private.console_bank_statement_lines existing where existing.matched_ledger_line_id=l.id);
   if not found or ledger_status<>'posted' then
    return jsonb_build_object('ok',false,'code','ledger_line_unavailable');end if;
   if ledger_amount<>statement.amount_minor then return jsonb_build_object('ok',false,'code','amount_mismatch');end if;
