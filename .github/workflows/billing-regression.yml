@@ -1,0 +1,48 @@
+name: Billing webhook regression checks
+
+on:
+  pull_request:
+    paths:
+      - 'supabase/functions/console-stripe-webhook/**'
+      - 'src/stripe-webhook-*.test.ts'
+      - '.github/workflows/billing-regression.yml'
+      - 'package.json'
+      - 'package-lock.json'
+  push:
+    branches:
+      - 'fix/console-discounted-stripe-events-20261119'
+    paths:
+      - 'supabase/functions/console-stripe-webhook/**'
+      - 'src/stripe-webhook-*.test.ts'
+      - '.github/workflows/billing-regression.yml'
+      - 'package.json'
+      - 'package-lock.json'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: billing-regression-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  webhook-regression:
+    name: Verify billing event processing
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Checkout reviewed source
+        uses: actions/checkout@11bd71901bbe5b163ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Set up Node.js 24
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci --ignore-scripts
+      - name: Run signed webhook and invoice regression tests
+        run: npx vitest run src/stripe-webhook-projection.test.ts src/stripe-webhook-invoice.test.ts src/stripe-webhook-handler.test.ts
+      - name: Typecheck Supabase Edge Functions
+        run: npm run typecheck:edge
