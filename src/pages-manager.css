@@ -1,0 +1,11 @@
+.cms-editor-intro{display:grid;gap:4px}.cms-editor-intro h2{font-size:21px}.cms-editor-intro p{margin:0}
+.cms-section-tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.cms-section-tools button{font-size:12px;min-height:40px}
+.cms-settings{border:1px solid #d8e2ef;border-radius:12px;padding:14px 20px}
+.cms-settings summary{font-weight:700;cursor:pointer;min-height:44px}
+.cms-settings-fields{display:grid;gap:18px;padding:16px 0 6px}
+.cms-settings-fields .cms-toggle{display:flex;align-items:center;gap:12px;font-size:14px;font-weight:600;min-height:42px}
+.cms-toggle input{width:19px;height:19px;min-height:19px;flex:none;accent-color:#2563eb}
+.cms-preview article h1{font-size:clamp(28px,5vw,46px);line-height:1.2}
+.cms-preview article section{padding-bottom:15px;border-bottom:1px solid #ebeff5}
+@media(max-width:640px){.cms-settings{padding:10px 14px}.cms-section-tools button{flex:1 1 90px}}

@@ -1,117 +1,129 @@
 import {useEffect,useRef,useState} from 'react'
-import {supabase} from './api'
-import {BlogParagraphEditor,formattedParagraph} from './BlogParagraphEditor'
+import {supabase,message} from './api'
 import {BlogImageFields,BlogImagePreview,blogImageUrl,type BlogImage} from './BlogImageFields'
-import {richDocument,encodeDocument} from './blog-rich'
+import {BlogParagraphEditor,formattedParagraph} from './BlogParagraphEditor'
+import {richDocument} from './blog-rich'
 import './website-content.css'
-import './website-pages.css'
+import './pages-manager.css'
 
 type Section={heading:string;paragraphs:string[];image?:BlogImage}
-type Page={slug:string;title:string;description:string;sections:Section[];featuredImage?:BlogImage;seoTitle:string;metaDescription:string;canonical:string;robots:'index,follow'|'index,nofollow'|'noindex,follow'|'noindex,nofollow';showHeader:boolean;showFooter:boolean;includeInSitemap:boolean;navigationLabel:string}
-type Entry={id:string;slug:string;status:string;revision:number;draft:Page;published:Page|null;first_published_at:string|null}
-type Listing={id:string;slug:string;title:string;status:string;revision:number;updated_at:string;has_changes:boolean}
-const blank=():Page=>({slug:'',title:'',description:'',sections:[{heading:'',paragraphs:['']}],seoTitle:'',metaDescription:'',canonical:'',robots:'index,follow',showHeader:false,showFooter:false,includeInSitemap:true,navigationLabel:''})
-const slugify=(x:string)=>x.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,100)
-const messages:Record<string,string>={invalid_input:'Review the page content, images and SEO settings.',slug_exists:'This web address is already in use.',slug_locked:'Published pages cannot change their URL.',conflict:'This page changed elsewhere. Reopen it before saving.',access_denied:'Only an authorised owner can manage pages.',not_found:'This page is no longer available.'}
-async function request(action:string,id:string|null=null,revision:number|null=null,data:unknown={}):Promise<any>{
- const r=await supabase.rpc('console_pages',{p_action:action,p_id:id,p_revision:revision,p_data:data})
- if(r.error||!r.data?.ok)throw Error(messages[r.data?.code]||(r.error?.message??'The page request failed.'))
- return r.data.data
+type Draft={slug:string;title:string;description:string;seoTitle:string;metaDescription:string;canonical:string;robots:string;navigationLabel:string;showHeader:boolean;showFooter:boolean;includeInSitemap:boolean;featuredImage?:BlogImage;sections:Section[]}
+type RecordPage={id:string;slug:string;draft:Draft;published:Draft|null;status:string;revision:number;first_published_at:string|null}
+type PageSummary={id:string;slug:string;title:string;status:string;revision:number;has_changes:boolean}
+const reserved=new Set(['app','api','auth','blog','careers','pricing','login','signup','join','forgot','reset-password','faq','how-it-works','integrations','tour','contact','privacy','terms','competition-terms','for-companies','for-founders','for-individuals','cyber-monday','role-guide','handover-share','demo','walkthrough','assets','templates','robots','sitemap','llms','favicon','index','admin'])
+const blank=():Draft=>({slug:'',title:'',description:'',seoTitle:'',metaDescription:'',canonical:'',robots:'index,follow',navigationLabel:'',showHeader:false,showFooter:false,includeInSitemap:true,sections:[{heading:'',paragraphs:['']}]})
+const slugify=(text:string)=>text.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,100)
+const problems:{[key:string]:string}={invalid_input:'Complete the page title, description, sections, images and page settings.',slug_exists:'That web address is already being used.',slug_locked:'You cannot change a page URL after its first publication.',conflict:'This page was changed by another editor. Reload it before continuing.',access_denied:'Only the authorised website owner can manage pages.'}
+async function pageRequest(action:string,id:string|null=null,revision:number|null=null,data:unknown={}){
+ const response=await supabase.rpc('console_pages',{p_action:action,p_id:id,p_revision:revision,p_data:data})
+ if(response.error||!response.data?.ok)throw Error(problems[response.data?.code]??(response.data?.code?message(response.data.code):'Could not load the website page.'))
+ return response.data.data
 }
-function validate(page:Page):string{
- if(!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(page.slug))return 'Use a simple page URL, such as team-culture.'
- if(page.title.trim().length<3)return 'Add a page title.'
- if(page.description.trim().length<20)return 'Add a description of at least 20 characters.'
- if(!page.sections.length||page.sections.some(s=>s.heading.trim().length<2||(!s.paragraphs.some(p=>{const d=richDocument(p);return d?d.blocks.length>0:Boolean(p.trim())})&&!s.image)))return 'Each section needs a heading and text or an image.'
- const images=[page.featuredImage,...page.sections.map(s=>s.image)].filter(Boolean) as BlogImage[]
- if(images.some(i=>!blogImageUrl(i.url)||!i.alt.trim()))return 'Each image needs a valid HTTPS URL and alternative text.'
- if(page.canonical&&page.canonical!=='https://vimbre.com/'+page.slug)return 'For now, the canonical URL must match this page’s own Vimbre URL.'
+function validate(draft:Draft){
+ if(!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(draft.slug)||reserved.has(draft.slug))return 'Choose an unused page URL. System and existing website routes are protected.'
+ if(draft.title.trim().length<3)return 'Enter a page title (at least 3 characters).'
+ if(draft.description.trim().length<20)return 'Add a description of at least 20 characters.'
+ if(!draft.sections.length)return 'Add at least one content section.'
+ for(const [index,section] of draft.sections.entries()){
+  if(section.heading.trim().length<2)return 'Section '+(index+1)+' needs a heading.'
+  const content=section.paragraphs.some(paragraph=>{const doc=richDocument(paragraph);return doc?doc.blocks.length>0:Boolean(paragraph.trim())})
+  if(!content&&!section.image)return 'Section '+(index+1)+' needs content or an image.'
+ }
+ for(const image of [draft.featuredImage,...draft.sections.map(s=>s.image)]){
+  if(image&&(!blogImageUrl(image.url.trim())||!image.alt.trim()))return 'Every image needs a valid HTTPS address and descriptive alt text.'
+ }
+ if(draft.canonical&&draft.canonical!=='https://vimbre.com/'+draft.slug)return 'The canonical address must match the page URL on vimbre.com.'
  return ''
 }
 export function PagesManager(){
- const [rows,setRows]=useState<Listing[]>([]),[selected,setSelected]=useState<Entry|null|undefined>(undefined),[search,setSearch]=useState(''),[page,setPage]=useState(0),[reload,setReload]=useState(0),[loading,setLoading]=useState(false),[error,setError]=useState('')
+ const [rows,setRows]=useState<PageSummary[]>([])
+ const [selected,setSelected]=useState<RecordPage|null|undefined>(undefined)
+ const [search,setSearch]=useState(''),[page,setPage]=useState(0),[refresh,setRefresh]=useState(0)
+ const [loading,setLoading]=useState(true),[error,setError]=useState('')
  useEffect(()=>{let active=true;setLoading(true);setError('')
-  void request('list',null,null,{search,page}).then(data=>{if(active)setRows(data.rows??[])}).catch(err=>{if(active)setError((err as Error).message)}).finally(()=>{if(active)setLoading(false)})
+  pageRequest('list',null,null,{search,page}).then(data=>{if(active)setRows(data.rows??[])}).catch(e=>{if(active)setError((e as Error).message)}).finally(()=>{if(active)setLoading(false)})
   return()=>{active=false}
- },[search,page,reload])
- const close=()=>{setSelected(undefined);setReload(x=>x+1)}
- return <section className="website-admin cms-admin">
-  <div className="page-heading"><div><h1 id="page-title" tabIndex={-1}>Pages</h1><p className="muted">Create, publish and organise website pages without changing application code.</p></div>
-  {selected===undefined&&<button type="button" className="primary" onClick={()=>setSelected(null)}>New page</button>}</div>
+ },[search,page,refresh])
+ const close=()=>{setSelected(undefined);setRefresh(x=>x+1)}
+ return <section className="website-admin">
+  <div className="page-heading"><div><h1 id="page-title" tabIndex={-1}>Pages</h1><p className="muted">Create and publish website pages without changing the application code.</p></div>
+   {selected===undefined&&<button type="button" className="primary" onClick={()=>setSelected(null)}>New page</button>}
+  </div>
   {selected!==undefined?<PageEditor key={selected?.id??'new'} entry={selected} close={close}/>:
-   <><label className="website-search">Find a page<input type="search" placeholder="Search page titles" value={search} onChange={e=>{setSearch(e.target.value);setPage(0)}}/></label>
+  <>
+   <label className="website-search">Find a page<input type="search" value={search} placeholder="Search published pages and drafts" onChange={e=>{setPage(0);setSearch(e.target.value)}}/></label>
    {error&&<p role="alert" className="error">{error}</p>}
-   {loading?<p role="status">Loading pages…</p>:rows.length?<div className="website-list">{rows.slice(0,20).map(row=><article className="card" key={row.id}><div><span className="website-state">{row.status}</span><h2>{row.title}</h2><p className="muted">/{row.slug}{row.has_changes?' · Unpublished changes':''}</p></div><button type="button" className="secondary" onClick={()=>{setError('');void request('get',row.id).then(setSelected).catch(e=>setError((e as Error).message))}}>Edit page</button></article>)}</div>:<p>No pages found. Use New page to create the first one.</p>}
-   <div className="pagination"><button type="button" className="secondary" disabled={!page} onClick={()=>setPage(n=>n-1)}>Previous</button><span>Page {page+1}</span><button type="button" className="secondary" disabled={rows.length<=20} onClick={()=>setPage(n=>n+1)}>Next</button></div></>}
+   {loading?<p role="status">Loading pages…</p>:rows.length?<div className="website-list">
+    {rows.slice(0,20).map(row=><article className="card" key={row.id}><div><span className="website-state">{row.status==='published'?'Published':row.status==='archived'?'Archived':'Draft'}</span><h2>{row.title}</h2><p className="muted">vimbre.com/{row.slug}</p>{row.has_changes&&<p className="muted">Unpublished edits</p>}</div><button type="button" className="secondary" onClick={()=>void pageRequest('get',row.id).then(setSelected).catch(e=>setError((e as Error).message))}>Edit page</button></article>)}
+   </div>:<p>No pages found. Create one to get started.</p>}
+   <div className="pagination"><button type="button" className="secondary" disabled={!page} onClick={()=>setPage(x=>x-1)}>Previous</button><span>Page {page+1}</span><button type="button" className="secondary" disabled={rows.length<=20} onClick={()=>setPage(x=>x+1)}>Next</button></div>
+  </>}
  </section>
 }
-function PageEditor({entry,close}:{entry:Entry|null;close:()=>void}){
- const [record,setRecord]=useState(entry),[draft,setDraft]=useState<Page>(entry?.draft??blank()),[snapshot,setSnapshot]=useState(JSON.stringify(entry?.draft??blank())),[busy,setBusy]=useState(false),[uploading,setUploading]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState(''),[preview,setPreview]=useState(false),[confirm,setConfirm]=useState<'unpublish'|'archive'|null>(null)
- const submitting=useRef(false),dialog=useRef<HTMLDialogElement>(null)
- const dirty=JSON.stringify(draft)!==snapshot
+function PageEditor({entry,close}:{entry:RecordPage|null;close:()=>void}){
+ const [record,setRecord]=useState(entry),[draft,setDraft]=useState<Draft>(entry?.draft??blank())
+ const [saved,setSaved]=useState(JSON.stringify(entry?.draft??blank()))
+ const [busy,setBusy]=useState(false),[uploading,setUploading]=useState(false)
+ const [error,setError]=useState(''),[notice,setNotice]=useState(''),[preview,setPreview]=useState(false)
+ const [confirm,setConfirm]=useState<'unpublish'|'archive'|null>(null)
+ const pending=useRef(false),dialog=useRef<HTMLDialogElement>(null)
+ const dirty=saved!==JSON.stringify(draft),locked=Boolean(record?.first_published_at)
  useEffect(()=>{if(preview)dialog.current?.showModal();else dialog.current?.close()},[preview])
- useEffect(()=>{if(!dirty)return;const block=(e:BeforeUnloadEvent)=>{e.preventDefault();e.returnValue=''};window.addEventListener('beforeunload',block);return()=>window.removeEventListener('beforeunload',block)},[dirty])
- function change(values:Partial<Page>){setDraft(d=>({...d,...values}));setNotice('')}
- async function action(operation:'save'|'publish'|'unpublish'|'archive'){
-  if(submitting.current||busy||uploading)return
-  if(operation==='save'){const fault=validate(draft);if(fault){setError(fault);return}}
-  submitting.current=true;setBusy(true);setError('')
-  try{
-   const data=operation==='save'?{
-    ...draft,title:draft.title.trim(),slug:draft.slug.trim(),description:draft.description.trim(),
-    seoTitle:draft.seoTitle.trim(),metaDescription:draft.metaDescription.trim(),
-    canonical:draft.canonical.trim(),navigationLabel:draft.navigationLabel.trim(),
-    featuredImage:draft.featuredImage?{url:blogImageUrl(draft.featuredImage.url),alt:draft.featuredImage.alt.trim()}:undefined,
-    sections:draft.sections.map(s=>({...s,heading:s.heading.trim(),paragraphs:s.paragraphs.map(p=>p.trim()).filter(Boolean).length?s.paragraphs.map(p=>p.trim()).filter(Boolean):s.image?[encodeDocument([])]:[],image:s.image?{url:blogImageUrl(s.image.url),alt:s.image.alt.trim()}:undefined}))
-   }:{}
-   const next=await request(operation,record?.id??null,record?.revision??null,data) as Entry
-   setRecord(next);setDraft(next.draft);setSnapshot(JSON.stringify(next.draft))
-   setNotice(operation==='save'?'Draft saved.':operation==='publish'?'Page published. Check the live website link.':operation==='unpublish'?'Page unpublished.':'Page archived.')
-   setConfirm(null)
-  }catch(e){setError((e as Error).message)}
-  finally{submitting.current=false;setBusy(false)}
- }
+ useEffect(()=>{if(!dirty)return;const stop=(e:BeforeUnloadEvent)=>{e.preventDefault();e.returnValue=''};window.addEventListener('beforeunload',stop);return()=>window.removeEventListener('beforeunload',stop)},[dirty])
+ function edit(data:Partial<Draft>){setDraft(p=>({...p,...data}));setNotice('')}
+ function changeSection(i:number,patch:Partial<Section>){edit({sections:draft.sections.map((s,n)=>n===i?{...s,...patch}:s)})}
+ function moveSection(i:number,direction:number){const result=[...draft.sections];const next=i+direction;if(next<0||next>=result.length)return;[result[i],result[next]]=[result[next],result[i]];edit({sections:result})}
  const disabled=busy||uploading
- return <><div className="website-editor-toolbar"><button className="secondary" type="button" onClick={()=>{if(!dirty||window.confirm('Discard unsaved changes?'))close()}}>Back to pages</button><span className="website-state">{record?.status??'Draft'}{dirty?' · Unsaved changes':''}</span>{record?.published&&<a target="_blank" rel="noopener noreferrer" href={'https://vimbre.com/'+record.slug}>View live page</a>}</div>
- <form className="card website-editor" onSubmit={e=>{e.preventDefault();void action('save')}}>
-  <div className="cms-page-settings-title"><h2>Page information</h2><p className="muted">These settings determine the URL and visible content.</p></div>
-  <label>Page title<input required maxLength={180} disabled={disabled} value={draft.title} onChange={e=>change({title:e.target.value,...(!record&&(!draft.slug||draft.slug===slugify(draft.title))?{slug:slugify(e.target.value)}:{})})}/></label>
-  <label>Page URL <span className="muted">https://vimbre.com/</span><input required pattern="[a-z0-9]+(-[a-z0-9]+)*" maxLength={100} disabled={disabled||Boolean(record?.first_published_at)} value={draft.slug} onChange={e=>change({slug:e.target.value})}/></label>
-  <label>Page introduction<textarea required rows={3} maxLength={500} value={draft.description} disabled={disabled} onChange={e=>change({description:e.target.value})}/></label>
-  <BlogImageFields label="Featured image" image={draft.featuredImage} disabled={disabled} onUploading={setUploading} onChange={featuredImage=>change({featuredImage})}/>
-  <div className="website-sections"><h2>Page content</h2>{draft.sections.map((section,i)=><fieldset key={i} disabled={disabled}><legend>Section {i+1}</legend>
-    <label>Section heading<input required maxLength={200} value={section.heading} onChange={e=>change({sections:draft.sections.map((s,j)=>j===i?{...s,heading:e.target.value}:s)})}/></label>
-    <BlogParagraphEditor paragraphs={section.paragraphs} disabled={disabled} onChange={paragraphs=>change({sections:draft.sections.map((s,j)=>j===i?{...s,paragraphs}:s)})}/>
-    <BlogImageFields label={'Section '+(i+1)+' image'} image={section.image} disabled={disabled} onUploading={setUploading} onChange={image=>change({sections:draft.sections.map((s,j)=>j===i?{...s,image}:s)})}/>
-    <div className="cms-section-actions"><button className="secondary" type="button" disabled={i===0} onClick={()=>change({sections:draft.sections.map((s,j)=>j===i-1?draft.sections[i]:j===i?draft.sections[i-1]:s)})}>Move up</button>
-     <button className="secondary" type="button" disabled={i===draft.sections.length-1} onClick={()=>change({sections:draft.sections.map((s,j)=>j===i?draft.sections[i+1]:j===i+1?draft.sections[i]:s)})}>Move down</button>
-     {draft.sections.length>1&&<button className="secondary" type="button" onClick={()=>change({sections:draft.sections.filter((_,j)=>j!==i)})}>Remove section</button>}</div>
-   </fieldset>)}<button className="secondary" type="button" disabled={disabled||draft.sections.length>=30} onClick={()=>change({sections:[...draft.sections,{heading:'',paragraphs:['']}]})}>Add section</button></div>
-  <fieldset className="cms-page-options"><legend>SEO & metadata</legend>
-   <label>SEO title<input maxLength={180} value={draft.seoTitle} disabled={disabled} placeholder={draft.title+' | Vimbre'} onChange={e=>change({seoTitle:e.target.value})}/></label>
-   <label>Meta description<textarea rows={2} maxLength={500} value={draft.metaDescription} disabled={disabled} placeholder={draft.description} onChange={e=>change({metaDescription:e.target.value})}/></label>
-   <label>Canonical URL (optional)<input type="url" value={draft.canonical} disabled={disabled} placeholder={'https://vimbre.com/'+draft.slug} onChange={e=>change({canonical:e.target.value})}/></label>
-   <label>Search engine instructions<select value={draft.robots} disabled={disabled} onChange={e=>change({robots:e.target.value as Page['robots']})}>
-    <option value="index,follow">Index and follow</option><option value="noindex,follow">Noindex, follow</option><option value="index,nofollow">Index, nofollow</option><option value="noindex,nofollow">Noindex, nofollow</option>
-   </select></label>
-  </fieldset>
-  <fieldset className="cms-page-options"><legend>Navigation & sitemap</legend>
-   <label>Navigation label<input maxLength={45} value={draft.navigationLabel} disabled={disabled} placeholder={draft.title} onChange={e=>change({navigationLabel:e.target.value})}/></label>
-   <label className="cms-checkbox"><input type="checkbox" checked={draft.showHeader} disabled={disabled} onChange={e=>change({showHeader:e.target.checked})}/> Include in website header</label>
-   <label className="cms-checkbox"><input type="checkbox" checked={draft.showFooter} disabled={disabled} onChange={e=>change({showFooter:e.target.checked})}/> Include in website footer</label>
-   <label className="cms-checkbox"><input type="checkbox" checked={draft.includeInSitemap} disabled={disabled} onChange={e=>change({includeInSitemap:e.target.checked})}/> Include in XML sitemap</label>
-   <p className="muted">Unpublished pages never appear in navigation or the sitemap. Noindex prevents indexing even if a page is in the sitemap.</p>
-  </fieldset>
-  {error&&<p role="alert" className="error">{error}</p>}
-  {notice&&<p role="status" className="staff-notice">{notice}</p>}
-  <div className="website-editor-actions"><button className="primary" type="submit" disabled={disabled}>{busy?'Saving…':'Save draft'}</button><button className="secondary" type="button" disabled={disabled} onClick={()=>setPreview(true)}>Preview page</button>
-   <button className="primary" type="button" disabled={disabled||dirty||!record} onClick={()=>void action('publish')}>{record?.published?'Publish changes':'Publish page'}</button>
-   {record?.published&&<button className="secondary" type="button" disabled={disabled||dirty} onClick={()=>setConfirm('unpublish')}>Unpublish</button>}
-   {record&&record.status!=='archived'&&<button className="secondary" type="button" disabled={disabled||dirty} onClick={()=>setConfirm('archive')}>Archive</button>}
-  </div>
-  {dirty&&<p className="muted">Save draft before publishing.</p>}
-  {confirm&&<div className="website-confirm"><p>{confirm==='archive'?'Archive this page? It will be removed from the public website.':'Unpublish this page? Its web address will stop serving it.'}</p><button type="button" className="primary" onClick={()=>void action(confirm)}>Confirm</button><button type="button" className="secondary" onClick={()=>setConfirm(null)}>Cancel</button></div>}
- </form>
- <dialog className="website-preview" ref={dialog} onCancel={e=>{e.preventDefault();setPreview(false)}} aria-labelledby="cms-preview-title"><button className="secondary" onClick={()=>setPreview(false)}>Close preview</button><article><h1 id="cms-preview-title">{draft.title||'Untitled page'}</h1><p>{draft.description}</p><BlogImagePreview image={draft.featuredImage}/>{draft.sections.map((s,i)=><section key={i}><h2>{s.heading}</h2>{s.paragraphs.map((p,j)=><div key={j} className="blog-rich-preview-paragraph">{formattedParagraph(p)}</div>)}<BlogImagePreview image={s.image}/></section>)}</article></dialog>
+ async function action(operation:'save'|'publish'|'unpublish'|'archive'){
+  if(disabled||pending.current)return
+  if(operation==='save'){const issue=validate(draft);if(issue){setError(issue);return}}
+  pending.current=true;setBusy(true);setError('');setNotice('')
+  try{
+   const payload=operation==='save'?{...draft,title:draft.title.trim(),description:draft.description.trim(),slug:draft.slug.trim(),featuredImage:draft.featuredImage&&{url:blogImageUrl(draft.featuredImage.url),alt:draft.featuredImage.alt.trim()},sections:draft.sections.map(s=>({...s,heading:s.heading.trim(),paragraphs:s.paragraphs.map(p=>p.trim()).filter(Boolean),image:s.image&&{url:blogImageUrl(s.image.url),alt:s.image.alt.trim()}}))}:{}
+   const response:RecordPage=await pageRequest(operation,record?.id??null,record?.revision??null,payload)
+   setRecord(response);setDraft(response.draft);setSaved(JSON.stringify(response.draft))
+   setNotice(operation==='save'?'Page draft saved.':operation==='publish'?'Page published and available at https://vimbre.com/'+response.slug:operation==='unpublish'?'Page removed from the public website.':'Page archived.')
+   setConfirm(null)
+  }catch(e){setError((e as Error).message)}finally{pending.current=false;setBusy(false)}
+ }
+ return <>
+  <div className="website-editor-toolbar"><button type="button" className="secondary" disabled={disabled} onClick={()=>{if(!dirty||window.confirm('Discard changes?'))close()}}>Back to pages</button><span className="website-state">{record?.status==='published'?'Published':record?.status==='archived'?'Archived':'Draft'}{dirty?' · Unsaved changes':''}</span>
+  {record?.published&&<a target="_blank" rel="noopener noreferrer" href={'https://vimbre.com/'+record.slug}>Open published page</a>}</div>
+  <form className="card website-editor" onSubmit={e=>{e.preventDefault();void action('save')}}>
+   <div className="cms-editor-intro"><h2>Page details</h2><p className="muted">The page URL can no longer be changed after the first publication.</p></div>
+   <label>Page title<input required maxLength={180} value={draft.title} onChange={e=>edit({title:e.target.value,...(!record&&(!draft.slug||draft.slug===slugify(draft.title))?{slug:slugify(e.target.value)}:{})})}/></label>
+   <label>Web address <span className="muted">https://vimbre.com/</span><input required maxLength={100} pattern="[a-z0-9]+(-[a-z0-9]+)*" disabled={locked} value={draft.slug} onChange={e=>edit({slug:e.target.value})}/></label>
+   <label>Page description <span className="muted">Appears beneath the title.</span><textarea required rows={3} minLength={20} maxLength={500} value={draft.description} onChange={e=>edit({description:e.target.value})}/></label>
+   <BlogImageFields label="Featured image" image={draft.featuredImage} disabled={disabled} onUploading={setUploading} onChange={featuredImage=>edit({featuredImage})}/>
+   <section className="website-sections"><h2>Page content</h2>{draft.sections.map((section,i)=><fieldset key={i} disabled={disabled}><legend>Section {i+1}</legend>
+    <label>Heading<input required maxLength={200} value={section.heading} onChange={e=>changeSection(i,{heading:e.target.value})}/></label>
+    <BlogParagraphEditor paragraphs={section.paragraphs} disabled={disabled} onChange={paragraphs=>changeSection(i,{paragraphs})}/>
+    <BlogImageFields label={'Section '+(i+1)+' image'} image={section.image} disabled={disabled} onUploading={setUploading} onChange={image=>changeSection(i,{image})}/>
+    <div className="cms-section-tools"><button type="button" className="secondary" disabled={i===0} onClick={()=>moveSection(i,-1)}>Move up</button><button type="button" className="secondary" disabled={i===draft.sections.length-1} onClick={()=>moveSection(i,1)}>Move down</button>{draft.sections.length>1&&<button type="button" className="secondary" onClick={()=>edit({sections:draft.sections.filter((_,n)=>i!==n)})}>Remove section</button>}</div>
+   </fieldset>)}<button type="button" className="secondary" disabled={disabled||draft.sections.length>=30} onClick={()=>edit({sections:[...draft.sections,{heading:'',paragraphs:['']}]})}>Add section</button></section>
+   <details className="cms-settings" open><summary>SEO and page metadata</summary><div className="cms-settings-fields">
+    <label>SEO title<input maxLength={180} placeholder={draft.title?draft.title+' | Vimbre':'Page title | Vimbre'} value={draft.seoTitle} onChange={e=>edit({seoTitle:e.target.value})}/></label>
+    <label>Meta description<textarea rows={3} maxLength={500} placeholder="Defaults to the page description" value={draft.metaDescription} onChange={e=>edit({metaDescription:e.target.value})}/></label>
+    <label>Canonical URL (optional)<input type="url" placeholder={'https://vimbre.com/'+(draft.slug||'page-slug')} value={draft.canonical} onChange={e=>edit({canonical:e.target.value})}/></label>
+    <label>Search-engine instructions<select value={draft.robots} onChange={e=>edit({robots:e.target.value})}><option value="index,follow">Index and follow links</option><option value="noindex,follow">Noindex, follow links</option><option value="index,nofollow">Index, nofollow links</option><option value="noindex,nofollow">Noindex, nofollow links</option></select></label>
+    <p className="muted">The featured image and alt text are also used for the page’s social preview.</p>
+   </div></details>
+   <details className="cms-settings" open><summary>Navigation and sitemap</summary><div className="cms-settings-fields">
+    <label>Navigation label<input maxLength={45} placeholder={draft.title||'Page title'} value={draft.navigationLabel} onChange={e=>edit({navigationLabel:e.target.value})}/></label>
+    <label className="cms-toggle"><input type="checkbox" checked={draft.showHeader} onChange={e=>edit({showHeader:e.target.checked})}/>Show in header navigation</label>
+    <label className="cms-toggle"><input type="checkbox" checked={draft.showFooter} onChange={e=>edit({showFooter:e.target.checked})}/>Show in footer navigation</label>
+    <label className="cms-toggle"><input type="checkbox" checked={draft.includeInSitemap} onChange={e=>edit({includeInSitemap:e.target.checked})}/>Include in XML sitemap</label>
+    <p className="muted">Unpublished pages never appear publicly. Noindex also excludes the page from the sitemap.</p>
+   </div></details>
+   {error&&<p className="error" role="alert">{error}</p>}{notice&&<p className="staff-notice" role="status">{notice}</p>}
+   <div className="website-editor-actions"><button type="submit" className="primary" disabled={disabled}>{busy?'Saving…':'Save draft'}</button><button type="button" className="secondary" disabled={disabled} onClick={()=>setPreview(true)}>Preview page</button>
+    <button type="button" className="primary" disabled={disabled||dirty||!record} onClick={()=>void action('publish')}>{record?.published?'Publish update':'Publish page'}</button>
+    {record?.published&&<button type="button" className="secondary" disabled={disabled||dirty} onClick={()=>setConfirm('unpublish')}>Unpublish</button>}
+    {record&&record.status!=='archived'&&<button type="button" className="secondary" disabled={disabled||dirty} onClick={()=>setConfirm('archive')}>Archive</button>}
+   </div>
+   {dirty&&<p className="muted">Save your draft before publishing.</p>}
+   {confirm&&<div className="website-confirm"><p>{confirm==='unpublish'?'This page will disappear from the public website, menus and sitemap.':'Archive this page and remove it from the public website?'}</p><button type="button" className="primary" onClick={()=>void action(confirm)}>Confirm</button><button type="button" className="secondary" onClick={()=>setConfirm(null)}>Cancel</button></div>}
+  </form>
+  <dialog className="website-preview cms-preview" ref={dialog} aria-label="Page preview" onCancel={e=>{e.preventDefault();setPreview(false)}}><button type="button" className="secondary" onClick={()=>setPreview(false)}>Close preview</button><article><h1>{draft.title||'Untitled page'}</h1><p className="muted">{draft.description}</p><BlogImagePreview image={draft.featuredImage}/>{draft.sections.map((s,i)=><section key={i}><h2>{s.heading}</h2>{s.paragraphs.map((p,n)=><div key={n} className="blog-rich-preview-paragraph">{formattedParagraph(p)}</div>)}<BlogImagePreview image={s.image}/></section>)}</article></dialog>
  </>
 }
