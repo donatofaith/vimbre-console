@@ -80,3 +80,32 @@
  .finance-source-list>div{grid-template-columns:1fr;gap:4px}
  .finance-panel-heading{flex-direction:column}
 }
+
+
+/* Financial empty-state hierarchy: one availability explanation, not an empty-state in every metric. */
+.finance-summary-bar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:13px 18px;background:#fff;border:1px solid #e0e7ef;border-radius:12px;min-width:0}
+.finance-summary-main{display:flex;align-items:center;gap:11px;min-width:0}
+.finance-summary-main>span:last-child{display:grid;gap:2px;min-width:0}
+.finance-summary-main strong{font-size:13px;line-height:1.45;font-weight:660;color:#18344e}
+.finance-summary-main small{color:#64748b;font-size:11px}
+.finance-summary-indicator{width:9px;height:9px;flex:0 0 9px;border-radius:50%;background:#8aa3bd}
+.finance-summary-bar button{flex:none;min-height:36px;padding:6px 10px;background:#f2f6fc;color:#24558a;font-size:12px;border:1px solid #e0e9f4}
+.finance-availability-note{margin:0;color:#52677d;font-size:12px;line-height:1.6;padding:0 2px}
+.finance-report-metrics .metric[aria-label="Not yet available"]{font-size:27px;font-weight:520;color:#8a9caf;letter-spacing:0}
+@media(max-width:760px){
+ .finance-money-report{gap:14px}
+ .finance-report-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:0;border:0;overflow:visible}
+ .finance-report-tabs button{width:100%;white-space:normal;min-height:42px;font-size:13px;line-height:1.35;padding:9px 10px;border:1px solid #e0e8f0;border-radius:9px;background:#fff}
+ .finance-report-tabs button.active{background:#eaf2ff;border-color:#bdd4f4;color:#184ca1}
+ .finance-report-metrics .card{min-height:118px}
+ .finance-report-metrics .metric{font-size:20px;margin-top:8px}
+ .finance-report-metrics .metric[aria-label="Not yet available"]{font-size:25px}
+ .finance-availability-note{padding:0}
+}
+@media(max-width:420px){
+ .finance-summary-bar{padding:11px 12px;gap:7px}
+ .finance-summary-bar button{padding:6px 8px;font-size:11px}
+ .finance-summary-main strong{font-size:12px}
+ .finance-summary-main small{font-size:10px}
+ .finance-report-metrics .card{min-height:100px}
+}
