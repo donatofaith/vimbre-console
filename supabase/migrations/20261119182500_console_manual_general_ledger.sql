@@ -204,12 +204,13 @@ begin
   if target.status<>'posted' or target.reverses_id is not null or exists(select 1 from private.console_gl_journals where reverses_id=journal_id) then
    return jsonb_build_object('ok',false,'code','conflict');
   end if;
-  insert into private.console_gl_journals(booked_on,memo,status,created_by,posted_by,posted_at,reverses_id)
-  values(current_date,'Reversal: '||left(target.memo,260),'posted',staff_id,staff_id,now(),journal_id)
+  insert into private.console_gl_journals(booked_on,memo,created_by,reverses_id)
+  values(current_date,'Reversal: '||left(target.memo,260),staff_id,journal_id)
   returning id into line_account;
   insert into private.console_gl_lines(journal_id,account_id,debit_minor,credit_minor,description)
   select line_account,l.account_id,l.credit_minor,l.debit_minor,'Reversal of '||left(l.description,155)
   from private.console_gl_lines l where l.journal_id=journal_id;
+  update private.console_gl_journals set status='posted',posted_by=staff_id,posted_at=now() where id=line_account;
   insert into public.staff_activity_log(staff_user_id,action,outcome,target_type,target_id,changes)
   values(staff_id,'ledger_reverse','allowed','journal',line_account,jsonb_build_object('reverses_id',journal_id));
   return jsonb_build_object('ok',true,'data',jsonb_build_object('id',line_account,'status','posted','reverses_id',journal_id));
