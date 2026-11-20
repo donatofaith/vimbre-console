@@ -49,7 +49,7 @@ const tokenFor=(aal)=>[
    else if(url.pathname.endsWith('/console_bank_reconcile')){
     data={ok:true,data:{profiles:[],statements:[],candidates:[],currency:'GBP',manual_only:true,max_items:250}}
    }
-   await route.fulfill({status,contentType:'application/json',headers:{'access-control-allow-origin':'http://127.0.0.1:5173'},body:JSON.stringify(data)})
+   await route.fulfill({status,contentType:'application/json',headers:{'access-control-allow-origin':'http://127.0.0.1:5173','access-control-allow-methods':'GET,POST,OPTIONS','access-control-allow-headers':'authorization,apikey,content-type,x-client-info,x-supabase-api-version'},body:JSON.stringify(data)})
   })
   await page.goto('http://127.0.0.1:5173/billing')
   await page.getByLabel('Email address',{exact:true}).fill(user.email)
