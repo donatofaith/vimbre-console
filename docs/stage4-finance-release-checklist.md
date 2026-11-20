@@ -25,3 +25,14 @@
 - Only after Stage 4 is complete, create a deployable release branch and request one consolidated preview.
 - Verify real sign-in → MFA → financial UI on that preview. Review privileges and rollback plan.
 - Merge only with explicit production authorization and professional commit descriptions.
+
+## Verified data check — 20 November 2026
+- Vimbre Ltd: effective plan `business`; Console plan `Business`; Console account status `complimentary`; live provider status `unsubscribed`. The original displayed Free/registration mismatch does **not** reproduce in the current database projection. Two redeemed, unrevoked access-code records exist. No access-code secrets were queried.
+- Vimbre Demo: effective plan `free`; Console status `free`.
+- Webhook regression and Edge TypeScript checks pass in GitHub Actions, as do app tests and SQL contract checks.
+- New headless browser check is still **failing in the synthetic login fixture** before reaching MFA; this is not evidence of a production Console login failure nor a passing MFA verification. Keep the Stage 4 release gate closed.
+- Stripe test mode generated a £14.50 **draft** Starter invoice after ending a synthetic trial early; it is unpaid and has not been shown as finalized. This is pricing evidence, not payment success.
+- Do not represent manual accounting journal balances as verified Stripe collections. The Console webhook is not the currently registered live Stripe destination.
+
+## Release decision
+**Not eligible for final Vercel preview / production promotion yet.** Provider-signed sandbox delivery and real-user MFA verification remain unverified. Keep the deployment limit-saving `work/` branch convention and obtain successful CI evidence on the exact release commit before previewing.
