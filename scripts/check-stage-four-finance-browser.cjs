@@ -14,8 +14,10 @@ const user={id:'11111111-1111-4111-8111-111111111111',email:'billing-qa@example.
   page.on('pageerror',e=>pageErrors.push(e.message))
   let mfa=false
   let diagnosticRequests=0
+  const mockPaths=[]
   await page.route('https://*.supabase.co/**',async route=>{
    const req=route.request(),url=new URL(req.url())
+   mockPaths.push(url.pathname)
    let args={}
    try{args=req.postDataJSON()||{}}catch{}
    let data={ok:true,data:{}},status=200
@@ -48,7 +50,12 @@ const user={id:'11111111-1111-4111-8111-111111111111',email:'billing-qa@example.
   await page.getByLabel('Email address',{exact:true}).fill(user.email)
   await page.getByLabel('Password',{exact:true}).fill('fixture-secret')
   await page.getByRole('button',{name:'Sign in',exact:true}).click()
-  await page.getByRole('heading',{name:'Verify your sign in',exact:true}).waitFor()
+  await page.getByRole('heading',{name:'Verify your sign in',exact:true}).waitFor({timeout:6000}).catch(async error=>{
+   console.error('Auth debug UI:',(await page.locator('body').innerText()).slice(0,1800))
+   console.error('Auth debug requests:',mockPaths)
+   console.error('Auth browser errors:',pageErrors)
+   throw error
+  })
   assert.equal(diagnosticRequests,0,'No billing records may load before MFA')
   await page.getByLabel('Verification code').fill('123456')
   await page.getByRole('button',{name:'Verify',exact:true}).click()
