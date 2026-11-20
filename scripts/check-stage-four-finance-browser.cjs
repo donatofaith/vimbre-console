@@ -39,6 +39,9 @@ const user={id:'11111111-1111-4111-8111-111111111111',email:'billing-qa@example.
    else if(url.pathname.endsWith('/console_ledger_actions')){
     data={ok:true,data:{accounts:[],journals:[],trial_balance:[],currency:'GBP',limited_to:100,manual_only:true}}
    }
+   else if(url.pathname.endsWith('/console_bank_reconcile')){
+    data={ok:true,data:{profiles:[],statements:[],candidates:[],currency:'GBP',manual_only:true,max_items:250}}
+   }
    await route.fulfill({status,contentType:'application/json',body:JSON.stringify(data)})
   })
   await page.goto('http://127.0.0.1:5173/billing')
