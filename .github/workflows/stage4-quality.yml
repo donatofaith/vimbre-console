@@ -4,6 +4,14 @@ on:
   push:
     branches:
       - work/stage4-finance-verification-20261120
+  pull_request:
+    paths:
+      - '.github/workflows/stage4-quality.yml'
+      - 'src/**'
+      - 'supabase/**'
+      - 'scripts/**'
+      - 'package.json'
+      - 'package-lock.json'
   workflow_dispatch:
 
 permissions:
