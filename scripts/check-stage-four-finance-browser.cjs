@@ -6,7 +6,7 @@ const user={id:'11111111-1111-4111-8111-111111111111',email:'billing-qa@example.
 const tokenFor=(aal)=>[
  Buffer.from(JSON.stringify({alg:'HS256',typ:'JWT'})).toString('base64url'),
  Buffer.from(JSON.stringify({aud:'authenticated',sub:user.id,role:'authenticated',aal,session_id:'session-fixture',exp:Math.floor(Date.now()/1000)+3600,iat:Math.floor(Date.now()/1000)})).toString('base64url'),
- 'fixture-signature'
+ Buffer.from('fixture-signature').toString('base64url')
 ].join('.')
 ;(async()=>{
  const server=await createServer({server:{host:'127.0.0.1',port:5173,strictPort:true}})
