@@ -57,6 +57,18 @@ const tokenFor=(aal)=>[
   await page.getByRole('button',{name:'Sign in',exact:true}).click()
   await page.getByRole('heading',{name:'Verify your sign in',exact:true}).waitFor({timeout:6000}).catch(async error=>{
    console.error('Auth debug UI:',(await page.locator('body').innerText()).slice(0,1800))
+   const diagnose=await page.evaluate(async()=>{
+    const client=(await import('/src/api.ts')).supabase
+    const record={}
+    for(const step of ['getSession','getAuthenticatorAssuranceLevel']){
+     try{
+      const response=step==='getSession'?await client.auth.getSession():await client.auth.mfa.getAuthenticatorAssuranceLevel()
+      record[step]={error:response.error?.message||null,hasSession:!!response.data?.session,level:response.data?.currentLevel,next:response.data?.nextLevel}
+     }catch(e){record[step]={error:String(e)}}
+    }
+    return record
+   })
+   console.error('Auth client diagnostics:',diagnose)
    console.error('Auth debug requests:',mockPaths)
    console.error('Auth browser errors:',pageErrors)
    throw error
