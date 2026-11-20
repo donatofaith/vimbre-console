@@ -13,7 +13,7 @@ export const pages = [
   {path:"/careers",label:"Careers"}
 ] as const;
 export function isPublicPagePath(value:string){
- return value.length>0&&value.length<=180&&/^\/[a-z0-9_/-]*$/i.test(value)&&
+ return value.length>0&&value.length<=180&&value.startsWith('/')&&!value.includes('//')&&/^\/[a-z0-9_/-]*$/i.test(value)&&
  !/^\/(?:app|api|auth|login|signup|join|forgot|reset-password)(?:\/|$)/i.test(value)
 }
 export function pageChoices(overrides:string[]){
