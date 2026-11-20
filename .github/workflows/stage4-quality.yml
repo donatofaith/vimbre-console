@@ -40,3 +40,7 @@ jobs:
         run: npm run check
       - name: Confirm signed payment webhook test coverage
         run: npx vitest run src/stripe-webhook-projection.test.ts src/stripe-webhook-invoice.test.ts src/stripe-webhook-handler.test.ts
+      - name: Install Chromium for finance browser checks
+        run: npx playwright install --with-deps chromium
+      - name: Verify MFA-gated finance interface on multiple screen widths
+        run: node scripts/check-stage-four-finance-browser.cjs
