@@ -3,6 +3,11 @@ const assert=require('node:assert/strict')
 const {chromium}=require('playwright')
 const {createServer}=require('vite')
 const user={id:'11111111-1111-4111-8111-111111111111',email:'billing-qa@example.invalid',aud:'authenticated',role:'authenticated',email_confirmed_at:'2026-11-01T00:00:00Z',app_metadata:{},user_metadata:{},factors:[{id:'factor',factor_type:'totp',status:'verified'}]}
+const tokenFor=(aal)=>[
+ Buffer.from(JSON.stringify({alg:'HS256',typ:'JWT'})).toString('base64url'),
+ Buffer.from(JSON.stringify({aud:'authenticated',sub:user.id,role:'authenticated',aal,session_id:'session-fixture',exp:Math.floor(Date.now()/1000)+3600,iat:Math.floor(Date.now()/1000)})).toString('base64url'),
+ 'fixture-signature'
+].join('.')
 ;(async()=>{
  const server=await createServer({server:{host:'127.0.0.1',port:5173,strictPort:true}})
  await server.listen()
@@ -21,10 +26,10 @@ const user={id:'11111111-1111-4111-8111-111111111111',email:'billing-qa@example.
    let args={}
    try{args=req.postDataJSON()||{}}catch{}
    let data={ok:true,data:{}},status=200
-   if(url.pathname.endsWith('/token'))data={access_token:'fixture',refresh_token:'fixture-refresh',token_type:'bearer',expires_in:3600,user}
+   if(url.pathname.endsWith('/token'))data={access_token:tokenFor('aal1'),refresh_token:'fixture-refresh',token_type:'bearer',expires_in:3600,user}
    else if(url.pathname.endsWith('/user'))data=user
    else if(url.pathname.endsWith('/challenge'))data={id:'challenge',expires_at:9999999999}
-   else if(url.pathname.endsWith('/verify')){mfa=true;data={access_token:'fixture-aal2',refresh_token:'fixture-refresh',token_type:'bearer',expires_in:3600,user}}
+   else if(url.pathname.endsWith('/verify')){mfa=true;data={access_token:tokenFor('aal2'),refresh_token:'fixture-refresh',token_type:'bearer',expires_in:3600,user}}
    else if(url.pathname.endsWith('/console-api')){
     if(!mfa)data={ok:false,code:'mfa_required'}
     else if(args.page==='self'||args.page==='touch')data={ok:true,data:{name:'Billing QA',role:'owner',permissions:{billing:'full',today:'full',investor:'view'}}}
