@@ -43,4 +43,7 @@ jobs:
       - name: Install Chromium for finance browser checks
         run: npx playwright install --with-deps chromium
       - name: Verify MFA-gated finance interface on multiple screen widths
+        env:
+          VITE_SUPABASE_URL: https://fixture.supabase.co
+          VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_fixture_only
         run: node scripts/check-stage-four-finance-browser.cjs
