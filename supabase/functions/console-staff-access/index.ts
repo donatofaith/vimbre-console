@@ -48,7 +48,7 @@ Deno.serve(async(req:Request)=>{
    const data=await call('accept_existing',{hash:await digest(body.token)});return reply(data?.ok?200:400,data)
   }
   if(body.action==='invite'){
-   const key=Deno.env.get('BREVO_TRANSACTIONAL_KEY'),sender=Deno.env.get('VIMBRE_REMINDER_SENDER');if(!key||!sender)return reply(503,{ok:false,code:'email_unavailable'})
+   const key=Deno.env.get('BREVO_TRANSACTIONAL_KEY'),sender='hello@vimbre.com';if(!key||!sender)return reply(503,{ok:false,code:'email_unavailable'})
    const secret=[...crypto.getRandomValues(new Uint8Array(32))].map(x=>x.toString(16).padStart(2,'0')).join('')
    const data=await call('invite',{email:body.email,full_name:body.full_name,role:body.role,request_id:body.request_id,hash:await digest(secret)});if(!data?.ok)return reply(400,data)
    let accepted=false
@@ -61,7 +61,7 @@ Deno.serve(async(req:Request)=>{
    return reply(result.status,result.data)
   }
   if(body.action==='reset_password'||body.action==='resend_invitation'){
-   const key=Deno.env.get('BREVO_TRANSACTIONAL_KEY'),sender=Deno.env.get('VIMBRE_REMINDER_SENDER');if(!key||!sender)return reply(503,{ok:false,code:'email_unavailable'})
+   const key=Deno.env.get('BREVO_TRANSACTIONAL_KEY'),sender='hello@vimbre.com';if(!key||!sender)return reply(503,{ok:false,code:'email_unavailable'})
    const {data,error}=await caller.rpc('console_account_actions',{p_action:body.action,p_payload:{id:body.id}});if(error||!data?.ok)return reply(400,data||{ok:false,code:'access_denied'})
    const context=data.data
    const generated=body.action==='reset_password'?await admin.auth.admin.generateLink({type:'recovery',email:context.email,options:{redirectTo:'https://vimbre.com/auth/callback?flow=recovery'}}):await admin.auth.admin.generateLink({type:'magiclink',email:context.email,options:{redirectTo:'https://vimbre.com/auth/callback',data:{invitation_id:context.invitation_id}}})
