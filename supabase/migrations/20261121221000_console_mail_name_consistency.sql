@@ -14,7 +14,7 @@ begin
   for q in select * from private.console_marketing_email_queue
     where status='pending' order by created_at for update skip locked limit 15 loop
     select p.email,coalesce(nullif(btrim(r.first_name),''),'there') first_name,
-      c.name company_name,b.title,b.body,b.link,pref.unsubscribe_token
+      r.company_name,b.title,b.body,b.link,pref.unsubscribe_token
     into rec
     from public.profiles p join public.companies c on c.id=p.company_id
     join public.console_broadcasts b on b.id=q.broadcast_id
