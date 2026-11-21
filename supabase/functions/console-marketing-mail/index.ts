@@ -1,16 +1,16 @@
 import {createClient} from '@supabase/supabase-js'
+import {renderMessageEmail} from './email-template.ts'
 
 type DeliveryEvent={event?:string;email?:string;'message-id'?:string;messageId?:string;tags?:unknown;tag?:unknown;reason?:string;ts_event?:number;ts?:number}
 type Mail={id:string;lease:string;email:string;first_name:string;company_name:string;title:string;body:string;link:string;unsubscribe_token:string}
 const url=Deno.env.get('SUPABASE_URL')||''
 const secret=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')||''
 const key=Deno.env.get('BREVO_TRANSACTIONAL_KEY')||''
-const sender=Deno.env.get('VIMBRE_REMINDER_SENDER')||''
+const sender='hello@vimbre.com'||''
 const service=createClient(url,secret,{auth:{persistSession:false,autoRefreshToken:false}})
 const html=(message:string)=>'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Email preferences · Vimbre</title></head><body style="font:16px/1.6 system-ui,sans-serif;max-width:35rem;margin:7vh auto;padding:20px;color:#18324b"><h1>Email preferences</h1><p>'+message+'</p><p><a href="https://vimbre.com">Return to Vimbre</a></p></body></html>'
 const security={'Cache-Control':'no-store','Content-Type':'text/html; charset=utf-8','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"}
 const valid=(value:string|null)=>Boolean(value&&/^[a-f0-9]{64}$/.test(value))
-const first=(value:string)=>value.trim().split(/\s+/)[0]||'there'
 function response(content:string,status=200){return new Response(content,{status,headers:security})}
 async function unsubscribe(req:Request,token:string){
  if(req.method==='GET'){
@@ -117,14 +117,14 @@ Deno.serve(async req=>{
    const m=await call('claim',digest) as Mail|null
    if(!m)break
    const unsubscribeUrl='https://'+reqUrl.host+reqUrl.pathname+'?unsubscribe='+m.unsubscribe_token
-   const content='Hello '+first(m.first_name)+',\n\n'+m.body+'\n\nView in Vimbre: https://vimbre.com'+m.link+'\n\nUnsubscribe from Vimbre marketing emails: '+unsubscribeUrl
+   const content=renderMessageEmail({title:m.title,body:m.body,link:m.link},unsubscribeUrl)
    let accepted=false,providerId:string|null=null
    try{
     const result=await fetch('https://api.brevo.com/v3/smtp/email',{
      method:'POST',headers:{'Content-Type':'application/json','api-key':key},
      body:JSON.stringify({
        sender:{email:sender,name:'Vimbre'},to:[{email:m.email}],tags:['vimbre-q-'+m.id],
-       subject:m.title,textContent:content,
+       subject:m.title,textContent:content.textContent,htmlContent:content.htmlContent,
        headers:{idempotencyKey:m.id}
      }),signal:AbortSignal.timeout(15000),redirect:'error'
     })
