@@ -5,7 +5,7 @@ type Mail={id:string;lease:string;email:string;first_name:string;company_name:st
 const url=Deno.env.get('SUPABASE_URL')||''
 const secret=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')||''
 const key=Deno.env.get('BREVO_TRANSACTIONAL_KEY')||''
-const sender=Deno.env.get('VIMBRE_REMINDER_SENDER')||''
+const sender='hello@vimbre.com'||''
 const service=createClient(url,secret,{auth:{persistSession:false,autoRefreshToken:false}})
 const html=(message:string)=>'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Email preferences · Vimbre</title></head><body style="font:16px/1.6 system-ui,sans-serif;max-width:35rem;margin:7vh auto;padding:20px;color:#18324b"><h1>Email preferences</h1><p>'+message+'</p><p><a href="https://vimbre.com">Return to Vimbre</a></p></body></html>'
 const security={'Cache-Control':'no-store','Content-Type':'text/html; charset=utf-8','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"}
