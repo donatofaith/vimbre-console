@@ -1,0 +1,5 @@
+# Console transactional sender checkpoint — 21 November 2026
+
+Support replies, marketing messages, staff invitation and recovery, and the daily digest now select `hello@vimbre.com` as their sender in source. They keep the existing shared `BREVO_TRANSACTIONAL_KEY`; no new provider key is necessary in code. The customer website's My Day and careers functions use the same key and are reviewed separately.
+
+The live sender setting `VIMBRE_REMINDER_SENDER` previously resolved to `hellovimbre@gmail.com`. Existing queue evidence shows two support mails and three marketing mails marked accepted by Brevo, but that is not inbox delivery. It does not establish that the key can send as the new address. The website billing-mail probe returned 503 and Brevo's sender API did not list `hello@vimbre.com` as registered/active under the current key, despite the signed-in provider interface showing it verified. Reconcile that discrepancy and complete one controlled support and message delivery before replacing live Edge Functions. Do not infer that changing the sender alone will fix missed email notifications.
