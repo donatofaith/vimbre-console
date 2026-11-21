@@ -7,6 +7,7 @@ const url=Deno.env.get('SUPABASE_URL')||''
 const secret=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')||''
 const key=Deno.env.get('BREVO_TRANSACTIONAL_KEY')||''
 const sender='hello@vimbre.com'
+const unsubscribeBase='https://vimbre.com/email/unsubscribe'
 const service=createClient(url,secret,{auth:{persistSession:false,autoRefreshToken:false}})
 const html=(message:string)=>'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Email preferences · Vimbre</title></head><body style="font:16px/1.6 system-ui,sans-serif;max-width:35rem;margin:7vh auto;padding:20px;color:#18324b"><h1>Email preferences</h1><p>'+message+'</p><p><a href="https://vimbre.com">Return to Vimbre</a></p></body></html>'
 const security={'Cache-Control':'no-store','Content-Type':'text/html; charset=utf-8','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"}
@@ -17,8 +18,9 @@ async function unsubscribe(req:Request,token:string){
   return response('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Unsubscribe · Vimbre</title></head><body style="font:16px/1.6 system-ui,sans-serif;max-width:35rem;margin:7vh auto;padding:20px;color:#18324b"><h1>Unsubscribe from Vimbre emails</h1><p>Stop receiving marketing and product update emails. Important service messages will still be sent when required.</p><form method="POST"><button type="submit" style="padding:12px 22px;border:0;border-radius:8px;background:#1958ac;color:white;font:inherit;cursor:pointer">Unsubscribe</button></form></body></html>')
  }
  if(req.method!=='POST')return response('Method not allowed',405)
- const {error}=await service.rpc('console_unsubscribe',{p_token:token})
+ const {data,error}=await service.rpc('console_unsubscribe',{p_token:token})
  if(error)return response(html('We could not save your preference. Please try again.'),503)
+ if(data!==true)return response(html('This link is invalid or your preference was already saved.'),400)
  return response(html('You are unsubscribed from Vimbre marketing emails.'))
 }
 async function hash(token:string){const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token));return [...new Uint8Array(digest)].map(n=>n.toString(16).padStart(2,'0')).join('')}
@@ -116,7 +118,7 @@ Deno.serve(async req=>{
   for(let n=0;n<10;n++){
    const m=await call('claim',digest) as Mail|null
    if(!m)break
-   const unsubscribeUrl='https://'+reqUrl.host+reqUrl.pathname+'?unsubscribe='+m.unsubscribe_token
+   const unsubscribeUrl=unsubscribeBase+'?unsubscribe='+m.unsubscribe_token
    const content=renderMessageEmail({title:m.title,body:m.body,link:m.link},unsubscribeUrl)
    let accepted=false,providerId:string|null=null
    try{
