@@ -1,0 +1,9 @@
+# Console email design and delivery, 21 November 2026
+
+The live one-person message to a subscribed Donato test account reached Gmail after the sender was changed to `hello@vimbre.com`. The Console recorded one in-app delivery and Brevo provider acceptance with a message ID. Gmail inbox receipt was confirmed by the operator's screenshot; the Console delivery webhook still showed `accepted (unconfirmed)`. These observations are distinct.
+
+The email was plain text, repeated its greeting, exposed a long Supabase unsubscribe URL, and called the recipient Faith while the Console preview called them Donato. The mail queue recomputed the first name from `profiles.full_name`; the in-app recipient snapshot used `console_broadcast_recipients.first_name`. For this test they differed. The new queue claim uses that recipient snapshot so title and body match the confirmed preview. The mail worker now sends both HTML and plain-text alternatives, with an existing public Vimbre PNG mark, brand colours, accessible text, a Vimbre link, and a labelled opt-out footer link. The opt-out token remains server-validated and marketing consent remains required. A plain-text fallback necessarily includes the actual unsubscribe URL.
+
+Cyber Monday website code is already on production branch `development`, deployed READY at `d168218976e5f9e454da2cf9a92cb8022a7b708d`. The preview parameter is only a visual demonstration before 30 November. The signed-in preview offer was visible, but the live discounted checkout, trial, post-trial charge and reminder delivery remain untested end to end. Do not claim the campaign is fully launch verified from the inbox test.
+
+The Console Support ticket inspection was blocked by automatic approval review because a broad request list could expose other customers' private support text. No support reply was sent in this test. Use a specifically authorised ticket for that acceptance test.
