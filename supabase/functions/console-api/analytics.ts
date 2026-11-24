@@ -69,6 +69,15 @@ export function projectReport(r:Report,kind:'country'|'city'|'device'|'pages'|'b
   return [{label:key,value,visitors:number(row,1)}]
  })
 }
+// Bound simultaneous upstream requests across the two allowed in-flight report loads.
+export async function runInGroups<T>(jobs:(()=>Promise<T>)[],size=4):Promise<T[]>{
+ const results:T[]=[]
+ for(let offset=0;offset<jobs.length;offset+=size){
+  const group=await Promise.allSettled(jobs.slice(offset,offset+size).map(job=>job()))
+  for(const item of group){if(item.status==='rejected')throw item.reason;results.push(item.value)}
+ }
+ return results
+}
 async function load(c:Credentials,ranges:NonNullable<ReturnType<typeof dateRanges>>){
  const token=await accessToken(c)
  const run=async(range:Range,metrics:string[],dimensions:string[]=[],dimensionFilter:unknown=scope(),limit=100):Promise<Report>=>{
@@ -80,14 +89,14 @@ async function load(c:Credentials,ranges:NonNullable<ReturnType<typeof dateRange
  }
  const cur=ranges.current,prev=ranges.previous
  const clickFilter={andGroup:{expressions:[site,filter('pagePath',BLOG),{filter:{fieldName:'eventName',inListFilter:{values:['blog_link_click','blog_cta_click'],caseSensitive:true}}}]}}
- const reports=await Promise.all([
-  run(cur,summaryMetrics),run(prev,summaryMetrics),
-  run(cur,['activeUsers'],['newVsReturning']),run(prev,['activeUsers'],['newVsReturning']),
-  run(cur,['activeUsers'],['date']),run(cur,['activeUsers'],['country'],scope(),20),
-  run(cur,['activeUsers'],['country','city'],scope(),30),run(cur,['activeUsers'],['deviceCategory'],scope(),10),
-  run(cur,['screenPageViews','activeUsers'],['pagePath'],scope(),30),
-  run(cur,['screenPageViews','activeUsers'],['pagePath'],scope(BLOG),100),
-  run(cur,['eventCount'],['pagePath','eventName'],clickFilter,200)
+ const reports=await runInGroups([
+  ()=>run(cur,summaryMetrics),()=>run(prev,summaryMetrics),
+  ()=>run(cur,['activeUsers'],['newVsReturning']),()=>run(prev,['activeUsers'],['newVsReturning']),
+  ()=>run(cur,['activeUsers'],['date']),()=>run(cur,['activeUsers'],['country'],scope(),20),
+  ()=>run(cur,['activeUsers'],['country','city'],scope(),30),()=>run(cur,['activeUsers'],['deviceCategory'],scope(),10),
+  ()=>run(cur,['screenPageViews','activeUsers'],['pagePath'],scope(),30),
+  ()=>run(cur,['screenPageViews','activeUsers'],['pagePath'],scope(BLOG),100),
+  ()=>run(cur,['eventCount'],['pagePath','eventName'],clickFilter,200)
  ])
  const [current,previous,returning,oldReturning,trend,country,city,device,pages,blog,clicks]=reports
  return {ranges,current:summary(current,returning),previous:summary(previous,oldReturning),trend:projectReport(trend,'trend'),countries:projectReport(country,'country'),cities:projectReport(city,'city'),devices:projectReport(device,'device'),pages:projectReport(pages,'pages'),blog:projectReport(blog,'blog'),clicks:projectReport(clicks,'clicks'),limited:reports.some(r=>r.metadata?.subjectToThresholding||r.metadata?.dataLossFromOtherRow||r.metadata?.samplingMetadatas?.length),generatedAt:new Date().toISOString()}
