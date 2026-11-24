@@ -71,7 +71,7 @@ export function projectReport(r:Report,kind:'country'|'city'|'device'|'pages'|'b
 }
 async function load(c:Credentials,ranges:NonNullable<ReturnType<typeof dateRanges>>){
  const token=await accessToken(c)
- const run=async(range:Range,metrics:string[],dimensions:string[]=[],dimensionFilter=scope(),limit=100):Promise<Report>=>{
+ const run=async(range:Range,metrics:string[],dimensions:string[]=[],dimensionFilter:unknown=scope(),limit=100):Promise<Report>=>{
   const response=await fetch('https://analyticsdata.googleapis.com/v1beta/properties/'+c.property+':runReport',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({dateRanges:[range],metrics:metrics.map(name=>({name})),dimensions:dimensions.map(name=>({name})),dimensionFilter,limit, ...(dimensions.length?{orderBys:[dimensions[0]==='date'?{dimension:{dimensionName:'date'}}:{metric:{metricName:metrics[0]},desc:true}]}:{})}),signal:AbortSignal.timeout(12000),redirect:'error'})
   if(!response.ok)throw Error(response.status===401||response.status===403?'ga4_access_denied':response.status===429?'ga4_quota':'ga4_unavailable')
   const data=await response.json()
