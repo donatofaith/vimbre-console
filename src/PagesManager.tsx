@@ -7,11 +7,12 @@ import './website-content.css'
 import './pages-manager.css'
 
 type Section={heading:string;paragraphs:string[];image?:BlogImage}
-type Draft={slug:string;title:string;description:string;seoTitle:string;metaDescription:string;canonical:string;robots:string;navigationLabel:string;showHeader:boolean;showFooter:boolean;includeInSitemap:boolean;featuredImage?:BlogImage;sections:Section[]}
+type Faq={question:string;answer:string}
+type Draft={faq?:Faq[];slug:string;title:string;description:string;seoTitle:string;metaDescription:string;canonical:string;robots:string;navigationLabel:string;showHeader:boolean;showFooter:boolean;includeInSitemap:boolean;featuredImage?:BlogImage;sections:Section[]}
 type RecordPage={id:string;slug:string;draft:Draft;published:Draft|null;status:string;revision:number;first_published_at:string|null}
 type PageSummary={id:string;slug:string;title:string;status:string;revision:number;has_changes:boolean}
 const reserved=new Set(['app','api','auth','blog','careers','pricing','login','signup','join','forgot','reset-password','faq','how-it-works','integrations','tour','contact','privacy','terms','competition-terms','for-companies','for-founders','for-individuals','cyber-monday','role-guide','handover-share','demo','walkthrough','assets','templates','robots','sitemap','llms','favicon','index','admin'])
-const blank=():Draft=>({slug:'',title:'',description:'',seoTitle:'',metaDescription:'',canonical:'',robots:'index,follow',navigationLabel:'',showHeader:false,showFooter:false,includeInSitemap:true,sections:[{heading:'',paragraphs:['']}]})
+const blank=():Draft=>({slug:'',title:'',description:'',seoTitle:'',metaDescription:'',canonical:'',robots:'index,follow',navigationLabel:'',showHeader:false,showFooter:false,includeInSitemap:true,faq:[],sections:[{heading:'',paragraphs:['']}]})
 const slugify=(text:string)=>text.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,100)
 const problems:{[key:string]:string}={invalid_input:'Complete the page title, description, sections, images and page settings.',slug_exists:'That web address is already being used.',slug_locked:'You cannot change a page URL after its first publication.',conflict:'This page was changed by another editor. Reload it before continuing.',access_denied:'Only the authorised website owner can manage pages.'}
 async function pageRequest(action:string,id:string|null=null,revision:number|null=null,data:unknown={}){
@@ -32,6 +33,8 @@ function validate(draft:Draft){
  for(const image of [draft.featuredImage,...draft.sections.map(s=>s.image)]){
   if(image&&(!blogImageUrl(image.url.trim())||!image.alt.trim()))return 'Every image needs a valid HTTPS address and descriptive alt text.'
  }
+ if((draft.faq??[]).length>30||(draft.faq??[]).some(item=>!item.question.trim()||item.question.trim().length>200||!item.answer.trim()||item.answer.trim().length>2000))return 'Complete every FAQ question and answer, or remove the empty entry.'
+ if(new Set((draft.faq??[]).map(item=>item.question.trim().toLowerCase())).size!==(draft.faq??[]).length)return 'Each FAQ question must be unique.'
  if(draft.canonical&&draft.canonical!=='https://vimbre.com/'+draft.slug)return 'The canonical address must match the page URL on vimbre.com.'
  return ''
 }
@@ -79,7 +82,7 @@ function PageEditor({entry,close}:{entry:RecordPage|null;close:()=>void}){
   if(operation==='save'){const issue=validate(draft);if(issue){setError(issue);return}}
   pending.current=true;setBusy(true);setError('');setNotice('')
   try{
-   const payload=operation==='save'?{...draft,title:draft.title.trim(),description:draft.description.trim(),slug:draft.slug.trim(),featuredImage:draft.featuredImage&&{url:blogImageUrl(draft.featuredImage.url),alt:draft.featuredImage.alt.trim()},sections:draft.sections.map(s=>({...s,heading:s.heading.trim(),paragraphs:s.paragraphs.map(p=>p.trim()).filter(Boolean),image:s.image&&{url:blogImageUrl(s.image.url),alt:s.image.alt.trim()}}))}:{}
+   const payload=operation==='save'?{...draft,title:draft.title.trim(),description:draft.description.trim(),slug:draft.slug.trim(),faq:(draft.faq??[]).map(item=>({question:item.question.trim(),answer:item.answer.trim()})),featuredImage:draft.featuredImage&&{url:blogImageUrl(draft.featuredImage.url),alt:draft.featuredImage.alt.trim()},sections:draft.sections.map(s=>({...s,heading:s.heading.trim(),paragraphs:s.paragraphs.map(p=>p.trim()).filter(Boolean),image:s.image&&{url:blogImageUrl(s.image.url),alt:s.image.alt.trim()}}))}:{}
    const response:RecordPage=await pageRequest(operation,record?.id??null,record?.revision??null,payload)
    setRecord(response);setDraft(response.draft);setSaved(JSON.stringify(response.draft))
    setNotice(operation==='save'?'Page draft saved.':operation==='publish'?'Page published and available at https://vimbre.com/'+response.slug:operation==='unpublish'?'Page removed from the public website.':'Page archived.')
@@ -108,12 +111,21 @@ function PageEditor({entry,close}:{entry:RecordPage|null;close:()=>void}){
     <label>Search-engine instructions<select value={draft.robots} onChange={e=>edit({robots:e.target.value})}><option value="index,follow">Index and follow links</option><option value="noindex,follow">Noindex, follow links</option><option value="index,nofollow">Index, nofollow links</option><option value="noindex,nofollow">Noindex, nofollow links</option></select></label>
     <p className="muted">The featured image and alt text are also used for the page’s social preview.</p>
    </div></details>
+   <details className="cms-settings" open><summary>FAQ schema</summary><div className="cms-settings-fields">
+    <p className="muted">Optional. Questions and answers appear on the published page and generate FAQPage structured data automatically. Add only questions relevant to this page.</p>
+    {(draft.faq??[]).map((item,i)=><fieldset key={i} disabled={disabled}><legend>FAQ {i+1}</legend>
+     <label>Question<input required maxLength={200} value={item.question} onChange={e=>edit({faq:(draft.faq??[]).map((q,n)=>n===i?{...q,question:e.target.value}:q)})}/></label>
+     <label>Answer<textarea required rows={3} maxLength={2000} value={item.answer} onChange={e=>edit({faq:(draft.faq??[]).map((q,n)=>n===i?{...q,answer:e.target.value}:q)})}/></label>
+     <button type="button" className="secondary" onClick={()=>edit({faq:(draft.faq??[]).filter((_,n)=>n!==i)})}>Remove FAQ</button>
+    </fieldset>)}
+    <button type="button" className="secondary" disabled={disabled||(draft.faq??[]).length>=30} onClick={()=>edit({faq:[...(draft.faq??[]),{question:'',answer:''}]})}>Add question</button>
+   </div></details>
    <details className="cms-settings" open><summary>Navigation and sitemap</summary><div className="cms-settings-fields">
     <label>Navigation label<input maxLength={45} placeholder={draft.title||'Page title'} value={draft.navigationLabel} onChange={e=>edit({navigationLabel:e.target.value})}/></label>
     <label className="cms-toggle"><input type="checkbox" checked={draft.showHeader} onChange={e=>edit({showHeader:e.target.checked})}/>Show in header navigation</label>
     <label className="cms-toggle"><input type="checkbox" checked={draft.showFooter} onChange={e=>edit({showFooter:e.target.checked})}/>Show in footer navigation</label>
     <label className="cms-toggle"><input type="checkbox" checked={draft.includeInSitemap} onChange={e=>edit({includeInSitemap:e.target.checked})}/>Include in XML sitemap</label>
-    <p className="muted">Unpublished pages never appear publicly. Noindex also excludes the page from the sitemap.</p>
+    <p className="muted">Published indexable pages appear automatically in llms.txt. Noindex excludes the page from the sitemap and automatic llms.txt entries.</p>
    </div></details>
    {error&&<p className="error" role="alert">{error}</p>}{notice&&<p className="staff-notice" role="status">{notice}</p>}
    <div className="website-editor-actions"><button type="submit" className="primary" disabled={disabled}>{busy?'Saving…':'Save draft'}</button><button type="button" className="secondary" disabled={disabled} onClick={()=>setPreview(true)}>Preview page</button>
@@ -124,6 +136,6 @@ function PageEditor({entry,close}:{entry:RecordPage|null;close:()=>void}){
    {dirty&&<p className="muted">Save your draft before publishing.</p>}
    {confirm&&<div className="website-confirm"><p>{confirm==='unpublish'?'This page will disappear from the public website, menus and sitemap.':'Archive this page and remove it from the public website?'}</p><button type="button" className="primary" onClick={()=>void action(confirm)}>Confirm</button><button type="button" className="secondary" onClick={()=>setConfirm(null)}>Cancel</button></div>}
   </form>
-  <dialog className="website-preview cms-preview" ref={dialog} aria-label="Page preview" onCancel={e=>{e.preventDefault();setPreview(false)}}><button type="button" className="secondary" onClick={()=>setPreview(false)}>Close preview</button><article><h1>{draft.title||'Untitled page'}</h1><p className="muted">{draft.description}</p><BlogImagePreview image={draft.featuredImage}/>{draft.sections.map((s,i)=><section key={i}><h2>{s.heading}</h2>{s.paragraphs.map((p,n)=><div key={n} className="blog-rich-preview-paragraph">{formattedParagraph(p)}</div>)}<BlogImagePreview image={s.image}/></section>)}</article></dialog>
+  <dialog className="website-preview cms-preview" ref={dialog} aria-label="Page preview" onCancel={e=>{e.preventDefault();setPreview(false)}}><button type="button" className="secondary" onClick={()=>setPreview(false)}>Close preview</button><article><h1>{draft.title||'Untitled page'}</h1><p className="muted">{draft.description}</p><BlogImagePreview image={draft.featuredImage}/>{draft.sections.map((s,i)=><section key={i}><h2>{s.heading}</h2>{s.paragraphs.map((p,n)=><div key={n} className="blog-rich-preview-paragraph">{formattedParagraph(p)}</div>)}<BlogImagePreview image={s.image}/></section>)}{Boolean(draft.faq?.length)&&<section><h2>Frequently asked questions</h2>{draft.faq?.map((q,i)=><div key={i}><h3>{q.question}</h3><p>{q.answer}</p></div>)}</section>}</article></dialog>
  </>
 }
