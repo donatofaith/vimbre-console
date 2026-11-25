@@ -19,6 +19,14 @@ const scope=(path=PUBLIC,event?:string)=>({andGroup:{expressions:[site,filter('p
 const summaryMetrics=['activeUsers','newUsers','sessions','screenPageViews','userEngagementDuration']
 type Row={dimensionValues?:{value?:string}[];metricValues?:{value?:string}[]}
 type Report={rows?:Row[];metadata?:{subjectToThresholding?:boolean;dataLossFromOtherRow?:boolean;samplingMetadatas?:unknown[]}}
+// GA4 may omit headers and rows entirely on successful empty reports.
+export function normalizeReport(data:unknown):Report{
+ if(!data||typeof data!=='object'||Array.isArray(data))throw Error('ga4_unavailable')
+ const report=data as Report&{kind?:string;metricHeaders?:unknown;rowCount?:number}
+ if(Array.isArray(report.metricHeaders))return report
+ if(report.kind==='analyticsData#runReport'&&report.metadata&&(!report.rows||Array.isArray(report.rows)&&report.rows.length===0)&&(!report.rowCount||report.rowCount===0))return {...report,rows:[]}
+ throw Error('ga4_unavailable')
+}
 type Credentials={property:string;email:string;key:string}
 type Env=(name:string)=>string|undefined
 export function credentials(env:Env):Credentials|null{
@@ -84,8 +92,7 @@ async function load(c:Credentials,ranges:NonNullable<ReturnType<typeof dateRange
   const response=await fetch('https://analyticsdata.googleapis.com/v1beta/properties/'+c.property+':runReport',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({dateRanges:[range],metrics:metrics.map(name=>({name})),dimensions:dimensions.map(name=>({name})),dimensionFilter,limit, ...(dimensions.length?{orderBys:[dimensions[0]==='date'?{dimension:{dimensionName:'date'}}:{metric:{metricName:metrics[0]},desc:true}]}:{})}),signal:AbortSignal.timeout(12000),redirect:'error'})
   if(!response.ok){console.warn('GA4 report failed',response.status,dimensions.join(','));throw Error(response.status===401||response.status===403?'ga4_access_denied':response.status===429?'ga4_quota':'ga4_unavailable')}
   const data=await response.json()
-  if(!data||typeof data!=='object'||!Array.isArray(data.metricHeaders))throw Error('ga4_unavailable')
-  return data
+  return normalizeReport(data)
  }
  const cur=ranges.current,prev=ranges.previous
  const clickFilter={andGroup:{expressions:[site,filter('pagePath',BLOG),{filter:{fieldName:'eventName',inListFilter:{values:['blog_link_click','blog_cta_click'],caseSensitive:true}}}]}}

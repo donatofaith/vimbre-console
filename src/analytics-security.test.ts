@@ -1,5 +1,5 @@
 import {describe,it,expect,vi} from 'vitest'
-import {analyticsRole,dateRanges,credentials,analyticsReport,projectReport,runInGroups} from '../supabase/functions/console-api/analytics'
+import {analyticsRole,dateRanges,credentials,analyticsReport,projectReport,runInGroups,normalizeReport} from '../supabase/functions/console-api/analytics'
 describe('analytics safeguards',()=>{
  it('allows only Owner and Growth',()=>{expect(analyticsRole('owner')).toBe(true);expect(analyticsRole('growth')).toBe(true);for(const role of ['support','finance','engineering','customer_success',null,'custom'])expect(analyticsRole(role)).toBe(false)})
  it('validates dates and computes equal previous range',()=>{const now=Date.UTC(2026,10,24);expect(dateRanges('2026-11-17:2026-11-23',now)?.previous).toEqual({startDate:'2026-11-10',endDate:'2026-11-16'});for(const date of ['2026-02-30:2026-03-02','2026-01-01:2026-11-23','2026-11-23:2026-11-01','2026-11-24:2026-11-25','today:yesterday'])expect(dateRanges(date,now)).toBeNull()})
@@ -19,5 +19,17 @@ describe('GA4 concurrency control',()=>{
   const later=vi.fn(async()=>3);let settled=false
   await expect(runInGroups([async()=>{throw Error('ga4_quota')},async()=>{await Promise.resolve();settled=true;return 2},later],2)).rejects.toThrow('ga4_quota')
   expect(settled).toBe(true);expect(later).not.toHaveBeenCalled()
+ })
+})
+
+describe('GA4 empty report handling',()=>{
+ it('accepts a successful headerless report without inventing metrics',()=>{
+  const r=normalizeReport({kind:'analyticsData#runReport',metadata:{}})
+  expect(projectReport(r,'trend')).toEqual([])
+  expect(r.rows).toEqual([])
+ })
+ it('rejects invalid or nonempty headerless payloads',()=>{
+  expect(()=>normalizeReport({})).toThrow('ga4_unavailable')
+  expect(()=>normalizeReport({kind:'analyticsData#runReport',metadata:{},rows:[{}]})).toThrow('ga4_unavailable')
  })
 })
