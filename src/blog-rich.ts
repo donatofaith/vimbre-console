@@ -31,9 +31,17 @@ export function fromDom(node:Node,depth=0):RichNode[]{
  return [{type:tag,children}]
 }
 export function domBlocks(root:HTMLElement):RichNode[]{
- return Array.from(root.childNodes).flatMap(n=>{const nodes=fromDom(n);
-   return n.nodeType===Node.TEXT_NODE ? nodes.map(node=>({type:'p',children:[node]})) : nodes
- }).filter(node=>node.type!=='br'||root.textContent?.trim())
+ const blocks:RichNode[]=[],inline:RichNode[]=[]
+ const blockTags=new Set(['p','div','table','ul','ol','blockquote','h3','h4'])
+ function flush(){if(inline.length){blocks.push({type:'p',children:inline.splice(0)})}}
+ for(const child of Array.from(root.childNodes)){
+  for(const node of fromDom(child)){
+   if(blockTags.has(node.type)){flush();blocks.push(node)}
+   else inline.push(node)
+  }
+ }
+ flush()
+ return blocks
 }
 function escapeHtml(value:string){return value.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;')}
 export function richHtml(nodes:RichNode[],depth=0):string{if(depth>18)return '';return nodes.map(node=>{

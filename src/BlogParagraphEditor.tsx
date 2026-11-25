@@ -18,18 +18,23 @@ export function formattedParagraph(value:string):ReactNode[]{
 export function BlogParagraphEditor({paragraphs,onChange,disabled}:{paragraphs:string[];onChange:(paragraphs:string[])=>void;disabled:boolean}){
  const field=useRef<HTMLDivElement>(null),lastEmitted=useRef(''),[notice,setNotice]=useState('')
  const value=JSON.stringify(paragraphs)
+ const selectedRange=useRef<Range|null>(null)
+ function rememberSelection(){const selection=window.getSelection();if(!selection?.rangeCount||!field.current)return;const range=selection.getRangeAt(0);if(field.current.contains(range.commonAncestorContainer))selectedRange.current=range.cloneRange()}
+ useEffect(()=>{document.addEventListener('selectionchange',rememberSelection);return()=>document.removeEventListener('selectionchange',rememberSelection)},[])
  useEffect(()=>{const node=field.current;if(!node||lastEmitted.current===value)return;node.innerHTML=editorHtml(paragraphs);lastEmitted.current=value},[value])
  function record(){const element=field.current;if(!element)return;const next=paragraphStorage(element);if(next.length>30||next.some(v=>v.length>10000)){setNotice('Limit each section to 30 paragraphs or table blocks, with up to 10,000 characters in a block.');return}
    lastEmitted.current=JSON.stringify(next);onChange(next);setNotice('')
  }
  function execute(name:string,argument?:string){if(disabled)return;field.current?.focus();document.execCommand(name,false,argument);record()}
  function insertLink(){if(disabled)return;const selection=window.getSelection();const editor=field.current
-  if(!selection?.rangeCount||!editor){setNotice('Select the words to link first.');return}
-  const range=selection.getRangeAt(0).cloneRange()
+  if(!selection||!editor){setNotice('Select the words to link first.');return}
+  const current=selection.rangeCount?selection.getRangeAt(0):null
+  const range=current&&!current.collapsed&&editor.contains(current.commonAncestorContainer)?current.cloneRange():selectedRange.current?.cloneRange()
+  if(!range){setNotice('Select the words to link first.');return}
   if(range.collapsed||!editor.contains(range.commonAncestorContainer)||!range.toString().trim()){setNotice('Select the words to link first.');return}
   const raw=window.prompt('Link URL (HTTPS only)');if(raw===null)return;const url=validLink(raw.trim());if(!url){setNotice('Enter a valid HTTPS URL.');return}
   editor.focus();selection.removeAllRanges();selection.addRange(range)
-  document.execCommand('createLink',false,url);record()
+  document.execCommand('createLink',false,url);selectedRange.current=null;record()
  }
  function insertTable(){if(disabled)return;const cells='<td>Cell</td><td>Cell</td>';execute('insertHTML','<table><tbody><tr>'+cells+'</tr><tr>'+cells+'</tr></tbody></table><p><br></p>')}
  function currentCell(){let node=window.getSelection()?.anchorNode;let parent=node instanceof Element?node:node?.parentElement;return parent?.closest('td,th') as HTMLTableCellElement|null}

@@ -40,7 +40,7 @@ async function accessToken(c:Credentials){
   assertion=unsigned+'.'+b64(new Uint8Array(await crypto.subtle.sign('RSASSA-PKCS1-v1_5',key,new TextEncoder().encode(unsigned))))
  }catch{throw Error('ga4_invalid_credentials')}
  const response=await fetch('https://oauth2.googleapis.com/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({grant_type:'urn:ietf:params:oauth:grant-type:jwt-bearer',assertion}),signal:AbortSignal.timeout(10000),redirect:'error'})
- if(!response.ok)throw Error(response.status===400||response.status===401||response.status===403?'ga4_invalid_credentials':'ga4_unavailable')
+ if(!response.ok){console.warn('GA4 token exchange failed',response.status);throw Error(response.status===400||response.status===401||response.status===403?'ga4_invalid_credentials':'ga4_unavailable')}
  const result=await response.json()
  if(typeof result.access_token!=='string'||!result.access_token)throw Error('ga4_unavailable')
  return result.access_token as string
@@ -82,7 +82,7 @@ async function load(c:Credentials,ranges:NonNullable<ReturnType<typeof dateRange
  const token=await accessToken(c)
  const run=async(range:Range,metrics:string[],dimensions:string[]=[],dimensionFilter:unknown=scope(),limit=100):Promise<Report>=>{
   const response=await fetch('https://analyticsdata.googleapis.com/v1beta/properties/'+c.property+':runReport',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({dateRanges:[range],metrics:metrics.map(name=>({name})),dimensions:dimensions.map(name=>({name})),dimensionFilter,limit, ...(dimensions.length?{orderBys:[dimensions[0]==='date'?{dimension:{dimensionName:'date'}}:{metric:{metricName:metrics[0]},desc:true}]}:{})}),signal:AbortSignal.timeout(12000),redirect:'error'})
-  if(!response.ok)throw Error(response.status===401||response.status===403?'ga4_access_denied':response.status===429?'ga4_quota':'ga4_unavailable')
+  if(!response.ok){console.warn('GA4 report failed',response.status,dimensions.join(','));throw Error(response.status===401||response.status===403?'ga4_access_denied':response.status===429?'ga4_quota':'ga4_unavailable')}
   const data=await response.json()
   if(!data||typeof data!=='object'||!Array.isArray(data.metricHeaders))throw Error('ga4_unavailable')
   return data
@@ -108,7 +108,7 @@ export async function analyticsReport(search:string,env:Env){
  if(!ranges)return {status:400,body:{ok:false,code:'analytics_invalid_dates'}}
  try{
   const c=credentials(env)
-  if(!c)return {status:503,body:{ok:false,code:'ga4_not_configured'}}
+  if(!c){console.warn('GA4 configuration missing');return {status:503,body:{ok:false,code:'ga4_not_configured'}}}
   const key=c.property+':'+search
   const hit=cache.get(key)
   if(hit&&hit.expires>Date.now())return {status:200,body:{ok:true,data:hit.result}}
@@ -121,6 +121,7 @@ export async function analyticsReport(search:string,env:Env){
   return {status:200,body:{ok:true,data:await job}}
  }catch(error){
   const code=error instanceof Error&&['ga4_invalid_credentials','ga4_access_denied','ga4_quota'].includes(error.message)?error.message:'ga4_unavailable'
+  console.warn('GA4 request failed',code)
   return {status:code==='ga4_quota'?429:503,body:{ok:false,code}}
  }
 }
