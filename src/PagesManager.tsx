@@ -7,6 +7,8 @@ import './website-content.css'
 import './pages-manager.css'
 
 type Section={heading:string;paragraphs:string[];image?:BlogImage}
+const hasContent=(s:Section)=>Boolean(s.heading.trim()||s.image||s.paragraphs.some(p=>{const d=richDocument(p);return d?d.blocks.length>0:Boolean(p.trim())}))
+const activeSections=(d:Draft)=>d.faq?.length?d.sections.filter(hasContent):d.sections
 type Faq={question:string;answer:string}
 type Draft={faq?:Faq[];slug:string;title:string;description:string;seoTitle:string;metaDescription:string;canonical:string;robots:string;navigationLabel:string;showHeader:boolean;showFooter:boolean;includeInSitemap:boolean;featuredImage?:BlogImage;sections:Section[]}
 type RecordPage={id:string;slug:string;draft:Draft;published:Draft|null;status:string;revision:number;first_published_at:string|null}
@@ -23,9 +25,9 @@ async function pageRequest(action:string,id:string|null=null,revision:number|nul
 function validate(draft:Draft){
  if(!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(draft.slug)||reserved.has(draft.slug))return 'Choose an unused page URL. System and existing website routes are protected.'
  if(draft.title.trim().length<3)return 'Enter a page title (at least 3 characters).'
- if(draft.description.trim().length<20)return 'Add a description of at least 20 characters.'
- if(!draft.sections.length)return 'Add at least one content section.'
- for(const [index,section] of draft.sections.entries()){
+ if((!draft.faq?.length||draft.description.trim())&&draft.description.trim().length<20)return 'Add a description of at least 20 characters.'
+ if(!draft.sections.length&&!draft.faq?.length)return 'Add at least one content section or FAQ.'
+ for(const [index,section] of activeSections(draft).entries()){
   if(section.heading.trim().length<2)return 'Section '+(index+1)+' needs a heading.'
   const content=section.paragraphs.some(paragraph=>{const doc=richDocument(paragraph);return doc?doc.blocks.length>0:Boolean(paragraph.trim())})
   if(!content&&!section.image)return 'Section '+(index+1)+' needs content or an image.'
@@ -82,7 +84,7 @@ function PageEditor({entry,close}:{entry:RecordPage|null;close:()=>void}){
   if(operation==='save'){const issue=validate(draft);if(issue){setError(issue);return}}
   pending.current=true;setBusy(true);setError('');setNotice('')
   try{
-   const payload=operation==='save'?{...draft,title:draft.title.trim(),description:draft.description.trim(),slug:draft.slug.trim(),faq:(draft.faq??[]).map(item=>({question:item.question.trim(),answer:item.answer.trim()})),featuredImage:draft.featuredImage&&{url:blogImageUrl(draft.featuredImage.url),alt:draft.featuredImage.alt.trim()},sections:draft.sections.map(s=>({...s,heading:s.heading.trim(),paragraphs:s.paragraphs.map(p=>p.trim()).filter(Boolean),image:s.image&&{url:blogImageUrl(s.image.url),alt:s.image.alt.trim()}}))}:{}
+   const payload=operation==='save'?{...draft,title:draft.title.trim(),description:draft.description.trim(),slug:draft.slug.trim(),faq:(draft.faq??[]).map(item=>({question:item.question.trim(),answer:item.answer.trim()})),featuredImage:draft.featuredImage&&{url:blogImageUrl(draft.featuredImage.url),alt:draft.featuredImage.alt.trim()},sections:activeSections(draft).map(s=>({...s,heading:s.heading.trim(),paragraphs:s.paragraphs.map(p=>p.trim()).filter(Boolean),image:s.image&&{url:blogImageUrl(s.image.url),alt:s.image.alt.trim()}}))}:{}
    const response:RecordPage=await pageRequest(operation,record?.id??null,record?.revision??null,payload)
    setRecord(response);setDraft(response.draft);setSaved(JSON.stringify(response.draft))
    setNotice(operation==='save'?'Page draft saved.':operation==='publish'?'Page published and available at https://vimbre.com/'+response.slug:operation==='unpublish'?'Page removed from the public website.':'Page archived.')
@@ -96,13 +98,13 @@ function PageEditor({entry,close}:{entry:RecordPage|null;close:()=>void}){
    <div className="cms-editor-intro"><h2>Page details</h2><p className="muted">The page URL can no longer be changed after the first publication.</p></div>
    <label>Page title<input required maxLength={180} value={draft.title} onChange={e=>edit({title:e.target.value,...(!record&&(!draft.slug||draft.slug===slugify(draft.title))?{slug:slugify(e.target.value)}:{})})}/></label>
    <label>Web address <span className="muted">https://vimbre.com/</span><input required maxLength={100} pattern="[a-z0-9]+(-[a-z0-9]+)*" disabled={locked} value={draft.slug} onChange={e=>edit({slug:e.target.value})}/></label>
-   <label>Page description <span className="muted">Appears beneath the title.</span><textarea required rows={3} minLength={20} maxLength={500} value={draft.description} onChange={e=>edit({description:e.target.value})}/></label>
+   <label>Page description <span className="muted">Appears beneath the title. Optional for FAQ-only pages.</span><textarea required={!draft.faq?.length} rows={3} minLength={draft.faq?.length&&!draft.description?0:20} maxLength={500} value={draft.description} onChange={e=>edit({description:e.target.value})}/></label>
    <BlogImageFields label="Featured image" image={draft.featuredImage} disabled={disabled} onUploading={setUploading} onChange={featuredImage=>edit({featuredImage})}/>
-   <section className="website-sections"><h2>Page content</h2>{draft.sections.map((section,i)=><fieldset key={i} disabled={disabled}><legend>Section {i+1}</legend>
-    <label>Heading<input required maxLength={200} value={section.heading} onChange={e=>changeSection(i,{heading:e.target.value})}/></label>
+   <section className="website-sections"><h2>Page content</h2><p className="muted">For an FAQ-only page, remove the empty content section or leave it blank and add questions below.</p>{draft.sections.map((section,i)=><fieldset key={i} disabled={disabled}><legend>Section {i+1}</legend>
+    <label>Heading<input required={!draft.faq?.length||hasContent(section)} maxLength={200} value={section.heading} onChange={e=>changeSection(i,{heading:e.target.value})}/></label>
     <BlogParagraphEditor paragraphs={section.paragraphs} disabled={disabled} onChange={paragraphs=>changeSection(i,{paragraphs})}/>
     <BlogImageFields label={'Section '+(i+1)+' image'} image={section.image} disabled={disabled} onUploading={setUploading} onChange={image=>changeSection(i,{image})}/>
-    <div className="cms-section-tools"><button type="button" className="secondary" disabled={i===0} onClick={()=>moveSection(i,-1)}>Move up</button><button type="button" className="secondary" disabled={i===draft.sections.length-1} onClick={()=>moveSection(i,1)}>Move down</button>{draft.sections.length>1&&<button type="button" className="secondary" onClick={()=>edit({sections:draft.sections.filter((_,n)=>i!==n)})}>Remove section</button>}</div>
+    <div className="cms-section-tools"><button type="button" className="secondary" disabled={i===0} onClick={()=>moveSection(i,-1)}>Move up</button><button type="button" className="secondary" disabled={i===draft.sections.length-1} onClick={()=>moveSection(i,1)}>Move down</button><button type="button" className="secondary" onClick={()=>edit({sections:draft.sections.filter((_,n)=>i!==n)})}>Remove section</button></div>
    </fieldset>)}<button type="button" className="secondary" disabled={disabled||draft.sections.length>=30} onClick={()=>edit({sections:[...draft.sections,{heading:'',paragraphs:['']}]})}>Add section</button></section>
    <details className="cms-settings" open><summary>SEO and page metadata</summary><div className="cms-settings-fields">
     <label>SEO title<input maxLength={180} placeholder={draft.title?draft.title+' | Vimbre':'Page title | Vimbre'} value={draft.seoTitle} onChange={e=>edit({seoTitle:e.target.value})}/></label>
@@ -136,6 +138,6 @@ function PageEditor({entry,close}:{entry:RecordPage|null;close:()=>void}){
    {dirty&&<p className="muted">Save your draft before publishing.</p>}
    {confirm&&<div className="website-confirm"><p>{confirm==='unpublish'?'This page will disappear from the public website, menus and sitemap.':'Archive this page and remove it from the public website?'}</p><button type="button" className="primary" onClick={()=>void action(confirm)}>Confirm</button><button type="button" className="secondary" onClick={()=>setConfirm(null)}>Cancel</button></div>}
   </form>
-  <dialog className="website-preview cms-preview" ref={dialog} aria-label="Page preview" onCancel={e=>{e.preventDefault();setPreview(false)}}><button type="button" className="secondary" onClick={()=>setPreview(false)}>Close preview</button><article><h1>{draft.title||'Untitled page'}</h1><p className="muted">{draft.description}</p><BlogImagePreview image={draft.featuredImage}/>{draft.sections.map((s,i)=><section key={i}><h2>{s.heading}</h2>{s.paragraphs.map((p,n)=><div key={n} className="blog-rich-preview-paragraph">{formattedParagraph(p)}</div>)}<BlogImagePreview image={s.image}/></section>)}{Boolean(draft.faq?.length)&&<section><h2>Frequently asked questions</h2>{draft.faq?.map((q,i)=><div key={i}><h3>{q.question}</h3><p>{q.answer}</p></div>)}</section>}</article></dialog>
+  <dialog className="website-preview cms-preview" ref={dialog} aria-label="Page preview" onCancel={e=>{e.preventDefault();setPreview(false)}}><button type="button" className="secondary" onClick={()=>setPreview(false)}>Close preview</button><article><h1>{draft.title||'Untitled page'}</h1><p className="muted">{draft.description}</p><BlogImagePreview image={draft.featuredImage}/>{activeSections(draft).map((s,i)=><section key={i}><h2>{s.heading}</h2>{s.paragraphs.map((p,n)=><div key={n} className="blog-rich-preview-paragraph">{formattedParagraph(p)}</div>)}<BlogImagePreview image={s.image}/></section>)}{Boolean(draft.faq?.length)&&<section><h2>Frequently asked questions</h2>{draft.faq?.map((q,i)=><div key={i}><h3>{q.question}</h3><p>{q.answer}</p></div>)}</section>}</article></dialog>
  </>
 }

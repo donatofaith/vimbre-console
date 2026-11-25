@@ -18,10 +18,11 @@ export function formattedParagraph(value:string):ReactNode[]{
 export function BlogParagraphEditor({paragraphs,onChange,disabled}:{paragraphs:string[];onChange:(paragraphs:string[])=>void;disabled:boolean}){
  const field=useRef<HTMLDivElement>(null),lastEmitted=useRef(''),[notice,setNotice]=useState('')
  const value=JSON.stringify(paragraphs)
- const selectedRange=useRef<Range|null>(null)
- function rememberSelection(){const selection=window.getSelection();if(!selection?.rangeCount||!field.current)return;const range=selection.getRangeAt(0);if(field.current.contains(range.commonAncestorContainer))selectedRange.current=range.cloneRange()}
+ const selectedRange=useRef<Range|null>(null),linkRange=useRef<Range|null>(null)
+ const [link,setLink]=useState<{text:string;url:string}|null>(null)
+ function rememberSelection(){const selection=window.getSelection();if(!selection?.rangeCount||!field.current)return;const range=selection.getRangeAt(0);if(!range.collapsed&&field.current.contains(range.commonAncestorContainer))selectedRange.current=range.cloneRange()}
  useEffect(()=>{document.addEventListener('selectionchange',rememberSelection);return()=>document.removeEventListener('selectionchange',rememberSelection)},[])
- useEffect(()=>{const node=field.current;if(!node||lastEmitted.current===value)return;node.innerHTML=editorHtml(paragraphs);lastEmitted.current=value},[value])
+ useEffect(()=>{const node=field.current;if(!node||lastEmitted.current===value)return;node.innerHTML=editorHtml(paragraphs);lastEmitted.current=value;selectedRange.current=null;linkRange.current=null;setLink(null)},[value])
  function record(){const element=field.current;if(!element)return;const next=paragraphStorage(element);if(next.length>30||next.some(v=>v.length>10000)){setNotice('Limit each section to 30 paragraphs or table blocks, with up to 10,000 characters in a block.');return}
    lastEmitted.current=JSON.stringify(next);onChange(next);setNotice('')
  }
@@ -30,11 +31,19 @@ export function BlogParagraphEditor({paragraphs,onChange,disabled}:{paragraphs:s
   if(!selection||!editor){setNotice('Select the words to link first.');return}
   const current=selection.rangeCount?selection.getRangeAt(0):null
   const range=current&&!current.collapsed&&editor.contains(current.commonAncestorContainer)?current.cloneRange():selectedRange.current?.cloneRange()
-  if(!range){setNotice('Select the words to link first.');return}
-  if(range.collapsed||!editor.contains(range.commonAncestorContainer)||!range.toString().trim()){setNotice('Select the words to link first.');return}
-  const raw=window.prompt('Link URL (HTTPS only)');if(raw===null)return;const url=validLink(raw.trim());if(!url){setNotice('Enter a valid HTTPS URL.');return}
-  editor.focus();selection.removeAllRanges();selection.addRange(range)
-  document.execCommand('createLink',false,url);selectedRange.current=null;record()
+  if(!range||range.collapsed||!editor.contains(range.commonAncestorContainer)||!range.toString().trim()){setNotice('Select the words to link first.');return}
+  const block=(node:Node)=>{const element=node instanceof Element?node:node.parentElement;return element?.closest('p,div,li,td,th,blockquote,h3,h4')}
+  if(block(range.startContainer)!==block(range.endContainer)){setNotice('Select words within one paragraph.');return}
+  linkRange.current=range;setLink({text:range.toString(),url:''});setNotice('')
+ }
+ function applyLink(){
+  const editor=field.current,range=linkRange.current,url=validLink(link?.url.trim()??'')
+  if(!url){setNotice('Enter a valid HTTPS URL.');return}
+  if(!editor||!range||range.collapsed||!editor.contains(range.commonAncestorContainer)||range.toString()!==link?.text){setNotice('The selection changed. Cancel and select the words again.');return}
+  const intersecting=Array.from(editor.querySelectorAll('a')).filter(a=>range.intersectsNode(a))
+  if(intersecting.length){if(intersecting.length===1&&intersecting[0].textContent===range.toString()&&intersecting[0].contains(range.commonAncestorContainer)){intersecting[0].setAttribute('href',url)}else{setNotice('Select unlinked words or the whole existing link.');return}}
+  else{const anchor=document.createElement('a');anchor.href=url;anchor.rel='noopener noreferrer';anchor.append(range.extractContents());range.insertNode(anchor)}
+  linkRange.current=null;selectedRange.current=null;setLink(null);window.getSelection()?.removeAllRanges();record();setNotice('Link added.')
  }
  function insertTable(){if(disabled)return;const cells='<td>Cell</td><td>Cell</td>';execute('insertHTML','<table><tbody><tr>'+cells+'</tr><tr>'+cells+'</tr></tbody></table><p><br></p>')}
  function currentCell(){let node=window.getSelection()?.anchorNode;let parent=node instanceof Element?node:node?.parentElement;return parent?.closest('td,th') as HTMLTableCellElement|null}
@@ -56,9 +65,10 @@ export function BlogParagraphEditor({paragraphs,onChange,disabled}:{paragraphs:s
    <button type='button' disabled={disabled} onMouseDown={e=>e.preventDefault()} onClick={()=>execute('insertUnorderedList')}>Bullet list</button>
    <button type='button' disabled={disabled} onMouseDown={e=>e.preventDefault()} onClick={()=>execute('insertOrderedList')}>Numbered list</button>
   </div>
-  <div ref={field} className='blog-rich-surface' role='textbox' aria-label='Section rich text editor' aria-multiline='true' contentEditable={!disabled} suppressContentEditableWarning spellCheck onInput={record} onBlur={record} onPaste={plainPaste} data-placeholder='Write your section here, or add an image below.'/>
+  <div ref={field} className='blog-rich-surface' role='textbox' aria-label='Section rich text editor' aria-multiline='true' contentEditable={!disabled} suppressContentEditableWarning spellCheck onInput={()=>{selectedRange.current=null;record()}} onBlur={record} onPaste={plainPaste} data-placeholder='Write your section here, or add an image below.'/>
+  {link&&<div className='blog-link-panel' role='group' aria-label='Insert link'><p>Selected text: <strong>{link.text}</strong></p><label>Link URL (HTTPS only)<input type='url' inputMode='url' placeholder='https://example.com' value={link.url} onChange={e=>setLink({...link,url:e.target.value})}/></label><div><button type='button' className='primary' onClick={applyLink}>Apply link</button><button type='button' className='secondary' onClick={()=>{setLink(null);linkRange.current=null;selectedRange.current=null;setNotice('')}}>Cancel</button></div></div>}
   <p className='muted'>Select text to format it. Ctrl+B, Ctrl+I and Ctrl+U work inside the editor. You can also leave this area empty when your section contains an image.</p>
-  {notice&&<p className='error' role='status'>{notice}</p>}
+  {notice&&<p className={notice==='Link added.'?'staff-notice':'error'} role='status'>{notice}</p>}
   <div className='blog-format-preview' aria-label='Formatted content preview'><strong>Preview</strong>{paragraphs.map((p,i)=>{const parsed=richDocument(p);return parsed?<div key={i}>{renderRich(p)}</div>:p?<p key={i}>{formattedParagraph(p)}</p>:null})}</div>
  </div>
 }
