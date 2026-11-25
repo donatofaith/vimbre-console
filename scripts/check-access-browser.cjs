@@ -1,13 +1,15 @@
+const {fixtureToken}=require('./browser-auth-fixture.cjs');
 const assert=require('node:assert/strict');const {chromium}=require('playwright');
 (async()=>{const {createServer}=await import('vite');const server=await createServer({server:{host:'127.0.0.1',port:5173,strictPort:true}});await server.listen();const browser=await chromium.launch({headless:true});try{
  const page=await browser.newPage({viewport:{width:1440,height:1000}}),errors=[];page.on('pageerror',e=>errors.push(e.message));let role='owner',note='',suspended=false;const calls=[],user={id:'11111111-1111-4111-8111-111111111111',email:'owner@example.invalid',role:'authenticated',aud:'authenticated',email_confirmed_at:new Date().toISOString(),app_metadata:{},user_metadata:{}};
  await page.route('https://*.supabase.co/**',async route=>{const req=route.request(),url=new URL(req.url());let a={};try{a=req.postDataJSON()||{}}catch{}let data={ok:true};const name=url.pathname.split('/').pop();
- if(name==='token')data={access_token:'fixture-token',refresh_token:'fixture-refresh',expires_in:3600,token_type:'bearer',user};
+ if(name==='token')data={access_token:fixtureToken(user),refresh_token:'fixture-refresh',expires_in:3600,token_type:'bearer',user};
  else if(name==='user')data=user;
  else if(name==='console-api')data={ok:true,data:a.page==='self'?{name:'Alex',role,permissions:{team:'full',companies:'full',people:'full'}}:a.page==='companies'?[{id:'22222222-2222-4222-8222-222222222222',name:'Fixture company',people:2,created_at:'2026-10-20T00:00:00Z'}]:[{id:'33333333-3333-4333-8333-333333333333',full_name:'Sam Person',email:'sam@example.invalid',company:'Fixture company',role:'manager'}]};
  else if(name==='console_company_workspace')data=a.p_company
  ? {ok:true,data:{id:a.p_company,name:'Fixture company',contact_email:'company@example.invalid',created_at:new Date().toISOString(),people:2,active_people:suspended?0:2,suspended,account_status:suspended?'suspended':'open',plan_name:'Free',seats_used:suspended?0:2,seat_limit:10,last_active_at:null,open_tickets:0,last_sign_in_at:null,notes:note?[{id:'note',body:note,author:'Alex',created_at:new Date().toISOString()}]:[],support_tickets:[],usage:null,billing:null,invitations:[],events:[]}}
  : {ok:true,data:[{id:'22222222-2222-4222-8222-222222222222',name:'Fixture company',account_status:'open',plan_name:'Free',seats_used:2,seat_limit:10,last_active_at:null,open_tickets:0,created_at:'2026-10-20T00:00:00Z'}]};
+ else if(name==='console_access_code_actions'){assert.equal(a.p_action,'list');data={ok:true,data:[]}}
  else if(name==='console_custom_roles')data={ok:true,data:{roles:[],assignments:[],templates:[]}};
  else if(name==='console_staff_access'){calls.push(a);data=a.p_action==='list'?{ok:true,data:{members:[{user_id:user.id,full_name:'Alex Owner',email:user.email,role:'owner',active:true,created_at:new Date().toISOString()},{user_id:'44444444-4444-4444-8444-444444444444',full_name:'Taylor Support',email:'taylor@example.invalid',role:'support',active:true,created_at:new Date().toISOString()}],invitations:[],history:[]}}:{ok:true}}
  else if(name==='console-staff-access'){calls.push(a);data={ok:true}}

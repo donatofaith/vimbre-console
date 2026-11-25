@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js'
+import { analyticsReport, analyticsRole } from './analytics.ts'
 import { isConsoleOriginAllowed } from './origin.ts'
 const extraAllowedOrigin = Deno.env.get('CONSOLE_ALLOWED_ORIGIN')
 Deno.serve(async req=>{
@@ -20,6 +21,14 @@ Deno.serve(async req=>{
   const bytes=new Uint8Array(size);let offset=0;for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.length}
   const body=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes))
   if(!body||Array.isArray(body)||typeof body!=='object'||Object.keys(body).some(k=>!['page','search','page_number'].includes(k))||typeof body.page!=='string'||!(/^[a-z_]{1,40}$/).test(body.page)||typeof (body.search??'')!=='string'||(body.search??'').length>80||!Number.isInteger(body.page_number??0)||(body.page_number??0)<0||(body.page_number??0)>10000)return reply(400,{ok:false,code:'invalid_input'})
+  if(body.page==='analytics'){
+   const {data:gate,error:gateError}=await client.rpc('console_request',{p_page:'self',p_search:'',p_page_number:0})
+   if(gateError||!gate)return reply(503,{ok:false,code:'unavailable'})
+   if(!gate.ok)return reply(gate.code==='rate_limited'?429:403,{ok:false,code:gate.code})
+   if(!analyticsRole(gate.data?.role))return reply(403,{ok:false,code:'access_denied'})
+   const result=await analyticsReport(body.search??'',name=>Deno.env.get(name))
+   return reply(result.status,result.body)
+  }
   const {data,error}=await client.rpc('console_request',{p_page:body.page,p_search:body.search??'',p_page_number:body.page_number??0})
   if(error)return reply(503,{ok:false,code:'unavailable'})
   return reply(data.ok?200:data.code==='rate_limited'?429:403,data)

@@ -1,3 +1,4 @@
+const {fixtureToken}=require('./browser-auth-fixture.cjs');
 const assert=require('node:assert/strict');
 const {chromium}=require('playwright');
 (async()=>{
@@ -5,13 +6,13 @@ const {chromium}=require('playwright');
  try{
  const page=await browser.newPage({viewport:{width:1440,height:1000}});const errors=[];page.on('pageerror',e=>errors.push(e.message));
  let role='owner',mfa=false,expired=false;const calls=[];
- const user={id:'11111111-1111-4111-8111-111111111111',email:'console@example.invalid',aud:'authenticated',role:'authenticated',email_confirmed_at:new Date().toISOString(),app_metadata:{},user_metadata:{}};
+ const user={id:'11111111-1111-4111-8111-111111111111',email:'console@example.invalid',aud:'authenticated',role:'authenticated',email_confirmed_at:new Date().toISOString(),app_metadata:{},user_metadata:{},factors:[{id:'factor',factor_type:'totp',status:'verified'}]};
  const permissions=()=>role==='owner'?{today:'full',companies:'full',people:'full',activity:'full',capture:'full'}:{today:'view',companies:'view'};
  await page.route('https://*.supabase.co/**',async route=>{const req=route.request(),url=new URL(req.url());let body={},status=200,args={};try{args=req.postDataJSON()||{}}catch{}
- if(url.pathname.endsWith('/token'))body={access_token:'fixture-token',refresh_token:'fixture-refresh',expires_in:3600,token_type:'bearer',user};
+ if(url.pathname.endsWith('/token'))body={access_token:fixtureToken(user,mfa?'aal2':'aal1'),refresh_token:'fixture-refresh',expires_in:3600,token_type:'bearer',user};
  else if(url.pathname.endsWith('/user'))body={...user,factors:[{id:'factor',factor_type:'totp',status:'verified'}]};
  else if(url.pathname.endsWith('/challenge'))body={id:'challenge',expires_at:9999999999};
- else if(url.pathname.endsWith('/verify')){mfa=true;body={access_token:'fixture-aal2-token',refresh_token:'fixture-refresh',expires_in:3600,token_type:'bearer',user};}
+ else if(url.pathname.endsWith('/verify')){mfa=true;body={access_token:fixtureToken(user,'aal2'),refresh_token:'fixture-refresh',expires_in:3600,token_type:'bearer',user};}
  else if(url.pathname.endsWith('/console_capture_channels')){body={ok:true,data:{company:'Northgate Logistics',settings:{forwarding_enabled:false,upload_enabled:args.p_changes?.upload_enabled??false,capture_domain:args.p_changes?.capture_domain??'capture.example.invalid'},addresses:[]}}}
  else if(url.pathname.endsWith('/console_company_workspace'))body={ok:true,data:args.p_search?[]:[{id:'22222222-2222-4222-8222-222222222222',name:'Northgate Logistics',plan_name:'Starter',account_status:'active',seats_used:14,seat_limit:20,last_active_at:'2026-10-20T00:00:00Z',open_tickets:0,created_at:'2026-10-20T00:00:00Z'}]};
  else if(url.pathname.endsWith('/console_today'))body={ok:true,data:{new_companies:3,previous_week:2,active_companies:1,tickets_waiting:1,paying_companies:null,monthly_billing:null,trials_ending:null,failed_payments:null,ai_cost:null}};else if(url.pathname.endsWith('/console-api')){calls.push(args);if(expired)body={ok:false,code:'session_expired'};else if(!mfa)body={ok:false,code:'mfa_required'};else if(args.page==='self'||args.page==='touch')body={ok:true,data:{name:'Alex',role,permissions:permissions()}};else if(!permissions()[args.page]){status=403;body={ok:false,code:'access_denied'}}else if(args.page==='today')body={ok:true,data:{companies:12,new_companies:3,previous_week:2}};else if(args.page==='companies')body={ok:true,data:args.search?[]:[{id:'company',name:'Northgate Logistics',people:14,created_at:'2026-10-20T00:00:00Z'}]};else if(args.page==='people')body={ok:true,data:[{id:'person',full_name:'Sam',email:'sam@example.invalid',company:'Northgate Logistics',role:'manager',last_sign_in_at:'2026-10-20T00:00:00Z'}]};else body={ok:true,data:[{id:1,staff:'Alex',action:'companies',outcome:'allowed',created_at:'2026-10-20T00:00:00Z'}]};}
