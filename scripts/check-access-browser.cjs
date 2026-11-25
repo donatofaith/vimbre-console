@@ -9,6 +9,7 @@ const assert=require('node:assert/strict');const {chromium}=require('playwright'
  else if(name==='console_company_workspace')data=a.p_company
  ? {ok:true,data:{id:a.p_company,name:'Fixture company',contact_email:'company@example.invalid',created_at:new Date().toISOString(),people:2,active_people:suspended?0:2,suspended,account_status:suspended?'suspended':'open',plan_name:'Free',seats_used:suspended?0:2,seat_limit:10,last_active_at:null,open_tickets:0,last_sign_in_at:null,notes:note?[{id:'note',body:note,author:'Alex',created_at:new Date().toISOString()}]:[],support_tickets:[],usage:null,billing:null,invitations:[],events:[]}}
  : {ok:true,data:[{id:'22222222-2222-4222-8222-222222222222',name:'Fixture company',account_status:'open',plan_name:'Free',seats_used:2,seat_limit:10,last_active_at:null,open_tickets:0,created_at:'2026-10-20T00:00:00Z'}]};
+ else if(name==='console_access_code_actions'){assert.equal(a.p_action,'list');data={ok:true,data:[]}}
  else if(name==='console_custom_roles')data={ok:true,data:{roles:[],assignments:[],templates:[]}};
  else if(name==='console_staff_access'){calls.push(a);data=a.p_action==='list'?{ok:true,data:{members:[{user_id:user.id,full_name:'Alex Owner',email:user.email,role:'owner',active:true,created_at:new Date().toISOString()},{user_id:'44444444-4444-4444-8444-444444444444',full_name:'Taylor Support',email:'taylor@example.invalid',role:'support',active:true,created_at:new Date().toISOString()}],invitations:[],history:[]}}:{ok:true}}
  else if(name==='console-staff-access'){calls.push(a);data={ok:true}}
