@@ -1,4 +1,4 @@
-import {useEffect,useState} from 'react'
+import {useEffect,useRef,useState} from 'react'
 import {request,message} from './api'
 import './analytics.css'
 type Metric='visitors'|'newVisitors'|'returningVisitors'|'sessions'|'pageViews'|'engagementSeconds'
@@ -19,8 +19,9 @@ function Table({title,items,pages=false,clicks}:{title:string;items:Item[];pages
  return <section className="card analytics-table"><h2>{title}</h2>{items.length?<table><thead><tr>{headings.map(h=><th key={h} scope="col">{h}</th>)}</tr></thead><tbody>{items.map(r=><tr key={r.label}><td data-label={headings[0]}>{r.label}</td><td data-label={headings[1]}>{count(r.value)}</td>{pages&&<td data-label="Unique active visitors">{count(r.visitors)}</td>}{clicks&&<><td data-label="Link clicks">{count(click(r.label,'blog_link_click'))}</td><td data-label="CTA clicks">{count(click(r.label,'blog_cta_click'))}</td></>}</tr>)}</tbody></table>:<p className="analytics-muted">No reportable data for this period.</p>}</section>
 }
 export function Analytics({onExpired}:{onExpired:()=>void}){
+ const expiredRef=useRef(onExpired);expiredRef.current=onExpired
  const [selected,setSelected]=useState('30'),[draft,setDraft]=useState(()=>preset(30)),[range,setRange]=useState(()=>preset(30)),[report,setReport]=useState<Report|null>(null),[error,setError]=useState(''),[busy,setBusy]=useState(true),[retry,setRetry]=useState(0)
- useEffect(()=>{let active=true;setBusy(true);setError('');setReport(null);void request('analytics',range.startDate+':'+range.endDate).then(r=>{if(!active)return;if(r.ok)setReport(r.data as Report);else{if(['session_expired','sign_in','mfa_required'].includes(r.code))onExpired();setError(errors[r.code]||message(r.code))}setBusy(false)});return()=>{active=false}},[range,retry,onExpired])
+ useEffect(()=>{let active=true;setBusy(true);setError('');setReport(null);void request('analytics',range.startDate+':'+range.endDate).then(r=>{if(!active)return;if(r.ok)setReport(r.data as Report);else{if(['session_expired','sign_in','mfa_required'].includes(r.code))expiredRef.current();setError(errors[r.code]||message(r.code))}setBusy(false)});return()=>{active=false}},[range,retry])
  function change(days:string){setSelected(days);if(days!=='custom'){const next=preset(Number(days));setDraft(next);setRange(next)}}
  const peak=Math.max(1,...(report?.trend.map(r=>r.value)||[]))
  return <div className="analytics-page"><div className="page-heading"><div><p className="eyebrow">Website / Google Analytics</p><h1 id="page-title" tabIndex={-1}>Analytics</h1><p>Understand public website traffic and blog performance.</p></div><button className="secondary" onClick={()=>setRetry(v=>v+1)} disabled={busy}>Refresh</button></div>

@@ -30,3 +30,6 @@
 .blog-rich-surface ul,.blog-rich-surface ol,.blog-rich-content ul,.blog-rich-content ol{padding-left:24px;margin:10px 0}
 .blog-rich-editor .blog-format-preview{max-width:100%;overflow-x:auto;overflow-wrap:anywhere}
 @media(max-width:650px){.blog-rich-editor .blog-format-toolbar{overflow-x:auto;flex-wrap:nowrap}.blog-rich-surface{padding:12px;min-height:170px}}
+
+/* Links are inline text, including inside the page and blog previews. */
+.blog-rich-surface a,.blog-rich-content a,.blog-format-preview a,.website-preview .blog-rich-preview-paragraph a{display:inline;white-space:normal;overflow-wrap:anywhere}
