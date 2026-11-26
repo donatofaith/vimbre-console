@@ -1,6 +1,6 @@
 import {describe,expect,it} from 'vitest'
 import {renderToStaticMarkup} from 'react-dom/server'
-import {encodeDocument,richDocument,richHtml,renderRich,validLink,editorHtml} from './blog-rich'
+import {encodeDocument,richDocument,richHtml,renderRich,validLink,editorHtml,inlineStyles} from './blog-rich'
 describe('structured blog editor serialization',()=>{
  it('round-trips nested inline styling as safe HTML',()=>{
   const value=encodeDocument([{type:'p',children:[{type:'strong',children:[{type:'text',text:'Bold'}]},{type:'em',children:[{type:'text',text:' italic'}]},{type:'u',children:[{type:'text',text:' underline'}]}]}])
@@ -24,4 +24,10 @@ describe('structured blog editor serialization',()=>{
  it('escapes script markup and does not render script nodes from rich content',()=>{
   const h=richHtml([{type:'p',children:[{type:'text',text:'<img onerror=alert(1)>'}]}]);expect(h).toContain('&lt;img');expect(h).not.toContain('<img')
  })
+})
+
+it('retains italic when the browser combines bold, italic and underline in a span',()=>{
+ const styled=inlineStyles([{type:'text',text:'selected text'}],'font-weight: 700; font-style: italic; text-decoration-line: underline')
+ expect(richHtml(styled)).toBe('<u><em><strong>selected text</strong></em></u>')
+ expect(richHtml(inlineStyles([{type:'text',text:'plain'}],'font-style: normal'))).toBe('plain')
 })

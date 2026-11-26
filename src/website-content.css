@@ -35,3 +35,5 @@
 .blog-rich-surface a,.blog-rich-content a,.blog-format-preview a,.website-preview .blog-rich-preview-paragraph a{display:inline;white-space:normal;overflow-wrap:anywhere}
 
 .blog-link-panel{display:grid;gap:10px;padding:12px;border:1px solid #bccbd9;border-radius:8px;background:#f8fafc}.blog-link-panel p{margin:0;overflow-wrap:anywhere}.blog-link-panel>div{display:flex;gap:8px;flex-wrap:wrap}.blog-link-panel input{width:100%;min-width:0;box-sizing:border-box;font-size:16px}.blog-rich-surface a,.blog-rich-content a,.blog-format-preview a{color:#2563eb;text-decoration:underline}
+
+.blog-rich-surface :is(em,i),.blog-rich-content :is(em,i),.blog-format-preview :is(em,i),.website-preview :is(em,i){font-style:italic}

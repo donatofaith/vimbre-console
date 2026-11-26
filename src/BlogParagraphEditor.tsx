@@ -26,7 +26,19 @@ export function BlogParagraphEditor({paragraphs,onChange,disabled}:{paragraphs:s
  function record(){const element=field.current;if(!element)return;const next=paragraphStorage(element);if(next.length>30||next.some(v=>v.length>10000)){setNotice('Limit each section to 30 paragraphs or table blocks, with up to 10,000 characters in a block.');return}
    lastEmitted.current=JSON.stringify(next);onChange(next);setNotice('')
  }
- function execute(name:string,argument?:string){if(disabled)return;field.current?.focus();document.execCommand(name,false,argument);record()}
+ function execute(name:string,argument?:string){if(disabled)return;const editor=field.current,selection=window.getSelection();if(!editor||!selection)return;
+  const current=selection.rangeCount?selection.getRangeAt(0):null;
+  const range=current&&editor.contains(current.commonAncestorContainer)?current.cloneRange():selectedRange.current?.cloneRange();
+  editor.focus({preventScroll:true});
+  if(range&&editor.contains(range.commonAncestorContainer)){selection.removeAllRanges();selection.addRange(range)}
+  if(['bold','italic','underline'].includes(name))document.execCommand('styleWithCSS',false,'false');
+  document.execCommand(name,false,argument);rememberSelection();record()
+ }
+ function formattingShortcut(e:React.KeyboardEvent<HTMLDivElement>){
+  if(disabled||!(e.ctrlKey||e.metaKey)||e.altKey||e.shiftKey)return;
+  const command=({b:'bold',i:'italic',u:'underline'} as Record<string,string>)[e.key.toLowerCase()];
+  if(command){e.preventDefault();execute(command)}
+ }
  function insertLink(){if(disabled)return;const selection=window.getSelection();const editor=field.current
   if(!selection||!editor){setNotice('Select the words to link first.');return}
   const current=selection.rangeCount?selection.getRangeAt(0):null
@@ -65,7 +77,7 @@ export function BlogParagraphEditor({paragraphs,onChange,disabled}:{paragraphs:s
    <button type='button' disabled={disabled} onMouseDown={e=>e.preventDefault()} onClick={()=>execute('insertUnorderedList')}>Bullet list</button>
    <button type='button' disabled={disabled} onMouseDown={e=>e.preventDefault()} onClick={()=>execute('insertOrderedList')}>Numbered list</button>
   </div>
-  <div ref={field} className='blog-rich-surface' role='textbox' aria-label='Section rich text editor' aria-multiline='true' contentEditable={!disabled} suppressContentEditableWarning spellCheck onInput={()=>{selectedRange.current=null;record()}} onBlur={record} onPaste={plainPaste} data-placeholder='Write your section here, or add an image below.'/>
+  <div ref={field} className='blog-rich-surface' role='textbox' aria-label='Section rich text editor' aria-multiline='true' contentEditable={!disabled} suppressContentEditableWarning spellCheck onKeyDown={formattingShortcut} onInput={()=>{selectedRange.current=null;record()}} onBlur={record} onPaste={plainPaste} data-placeholder='Write your section here, or add an image below.'/>
   {link&&<div className='blog-link-panel' role='group' aria-label='Insert link'><p>Selected text: <strong>{link.text}</strong></p><label>Link URL (HTTPS only)<input type='url' inputMode='url' placeholder='https://example.com' value={link.url} onChange={e=>setLink({...link,url:e.target.value})}/></label><div><button type='button' className='primary' onClick={applyLink}>Apply link</button><button type='button' className='secondary' onClick={()=>{setLink(null);linkRange.current=null;selectedRange.current=null;setNotice('')}}>Cancel</button></div></div>}
   <p className='muted'>Select text to format it. Ctrl+B, Ctrl+I and Ctrl+U work inside the editor. You can also leave this area empty when your section contains an image.</p>
   {notice&&<p className={notice==='Link added.'?'staff-notice':'error'} role='status'>{notice}</p>}
