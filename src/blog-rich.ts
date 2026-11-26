@@ -12,6 +12,13 @@ export function richDocument(value:string):RichDocument|null{
  try{const d=JSON.parse(value.slice(RICH_PREFIX.length));if(!d||!Array.isArray(d.blocks))return null;return {blocks:d.blocks as RichNode[]}}catch{return null}
 }
 export function encodeDocument(blocks:RichNode[]):string{return RICH_PREFIX+JSON.stringify({blocks})}
+export function inlineStyles(children:RichNode[],css:string,semanticTag='span'):RichNode[]{
+ let result=children
+ if(semanticTag!=='strong'&&/font-weight:\s*(?:bold|[6-9]00)\b/i.test(css))result=[{type:'strong',children:result}]
+ if(semanticTag!=='em'&&/font-style:\s*(?:italic|oblique)\b/i.test(css))result=[{type:'em',children:result}]
+ if(semanticTag!=='u'&&/text-decoration(?:-line)?:[^;]*\bunderline\b/i.test(css))result=[{type:'u',children:result}]
+ return result
+}
 function norm(type:string):string{const tag=type.toLowerCase();return ({b:'strong',i:'em',div:'p'} as Record<string,string>)[tag]??tag}
 export function fromDom(node:Node,depth=0):RichNode[]{
  if(depth>18)return []
@@ -20,15 +27,11 @@ export function fromDom(node:Node,depth=0):RichNode[]{
  const element=node as HTMLElement;const tag=norm(element.tagName)
  if(['script','style','iframe','object','svg','img','video','audio'].includes(tag))return []
  const children=Array.from(node.childNodes).flatMap(child=>fromDom(child,depth+1))
- if(element.tagName.toLowerCase()==='span'){const css=element.getAttribute('style')??'';
-   if(/font-weight:\s*(bold|[6-9]00)/i.test(css))return [{type:'strong',children}]
-   if(/font-style:\s*italic/i.test(css))return [{type:'em',children}]
-   if(/text-decoration(?:-line)?:[^;]*underline/i.test(css))return [{type:'u',children}]
- }
- if(!supported.has(tag))return children
+ const formatted=inlineStyles(children,element.getAttribute('style')??'',tag)
+ if(!supported.has(tag))return formatted
  if(tag==='br')return [{type:'br'}]
- if(tag==='a'){const href=validLink(element.getAttribute('href')??'');return href?[{type:'a',href,children}]:children}
- return [{type:tag,children}]
+ if(tag==='a'){const href=validLink(element.getAttribute('href')??'');return href?[{type:'a',href,children:formatted}]:formatted}
+ return [{type:tag,children:formatted}]
 }
 export function domBlocks(root:HTMLElement):RichNode[]{
  const blocks:RichNode[]=[],inline:RichNode[]=[]
