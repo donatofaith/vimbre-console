@@ -11,7 +11,7 @@ const {fixtureToken}=require('./browser-auth-fixture.cjs')
   const errors=[],calls=[];page.on('pageerror',e=>errors.push(e.message))
   let role='owner'
   const user={id:'11111111-1111-4111-8111-111111111111',email:'owner@example.invalid',aud:'authenticated',role:'authenticated',email_confirmed_at:new Date().toISOString(),app_metadata:{},user_metadata:{}}
-  const metrics={visitors:42,newVisitors:22,returningVisitors:20,sessions:52,pageViews:91,engagementSeconds:75}
+  const metrics={visitors:42,newVisitors:22,returningVisitors:20,sessions:52,pageViews:91,engagementSeconds:75,eventCount:100,keyEvents:10,engagedSessions:40}
   const draft={slug:'fixture-page',title:'Fixture page',description:'A fixture page for FAQ verification only.',seoTitle:'',metaDescription:'',canonical:'',robots:'index,follow',navigationLabel:'',showHeader:false,showFooter:false,includeInSitemap:true,sections:[{heading:'Introduction',paragraphs:['Existing page content.']}]}
   let record={id:'22222222-2222-4222-8222-222222222222',slug:draft.slug,draft,published:null,status:'draft',revision:1,first_published_at:null}
   await page.route('https://*.supabase.co/**',async route=>{
@@ -21,10 +21,11 @@ const {fixtureToken}=require('./browser-auth-fixture.cjs')
    if(name==='token')data={access_token:fixtureToken(user),refresh_token:'fixture-refresh',expires_in:3600,token_type:'bearer',user}
    else if(name==='user')data=user
    else if(name==='console-api'){
-    if(a.page==='analytics'){
+    if(a.page==='analytics_realtime'){assert(['owner','growth'].includes(role));data={ok:true,data:{visitors:3}}}
+    else if(a.page==='analytics'){
      calls.push(a.search);assert(['owner','growth'].includes(role))
      const [startDate,endDate]=a.search.split(':')
-     data={ok:true,data:{ranges:{current:{startDate,endDate},previous:{startDate,endDate}},current:metrics,previous:metrics,trend:[{label:'20261124',value:42}],countries:[{label:'Nigeria',value:42}],cities:[],devices:[{label:'mobile',value:42}],pages:[{label:'/',value:91,visitors:42}],blog:[{label:'/blog/fixture',value:12,visitors:10}],clicks:[{label:'/blog/fixture',value:4,event:'blog_cta_click'}],limited:false,generatedAt:new Date().toISOString()}}
+     data={ok:true,data:{ranges:{current:{startDate,endDate},previous:{startDate,endDate}},current:metrics,previous:metrics,trend:[{label:'20261124',value:42}],countries:[{label:'Nigeria',value:42}],cities:[],devices:[{label:'mobile',value:42}],pages:[{label:'/',value:91,visitors:42}],blog:[{label:'/blog/fixture',value:12,visitors:10}],clicks:[{label:'/blog/fixture',value:4,event:'blog_cta_click'}],traffic:[{label:'Organic Search',value:30}],limited:false,generatedAt:new Date().toISOString()}}
     }else data={ok:true,data:{name:'Alex',role,permissions:{today:'full'}}}
    }else if(name==='console_pages'){
     assert.equal(role,'owner')
@@ -42,11 +43,16 @@ const {fixtureToken}=require('./browser-auth-fixture.cjs')
   await page.getByRole('button',{name:'Sign in',exact:true}).click()
   await page.getByRole('heading',{name:'Analytics',exact:true}).waitFor()
   await page.getByRole('heading',{name:'Active visitors',exact:true}).waitFor()
-  assert.equal(await page.locator('.analytics-metric').first().locator('strong').innerText(),'42')
+  assert.equal(await page.locator('.analytics-metrics .analytics-metric').first().locator('strong').innerText(),'42')
   await page.getByRole('button',{name:'7 days',exact:true}).click()
-  await page.waitForFunction(()=>document.querySelector('.analytics-metric strong')?.textContent==='42')
+  await page.waitForFunction(()=>document.querySelector('.analytics-metrics .analytics-metric strong')?.textContent==='42')
   assert(calls.length>=2)
-  for(const days of ['30 days','90 days']){await page.getByRole('button',{name:days,exact:true}).click();await page.getByRole('heading',{name:'Active visitors',exact:true}).waitFor()}
+  for(const days of ['30 days','90 days','This month','Last month']){await page.getByRole('button',{name:days,exact:true}).click();await page.getByRole('heading',{name:'Active visitors',exact:true}).waitFor()}
+  await page.getByRole('heading',{name:'Event count',exact:true}).waitFor()
+  await page.getByRole('heading',{name:'Engaged sessions',exact:true}).waitFor()
+  await page.getByRole('heading',{name:'Traffic sources',exact:true}).waitFor()
+  await page.getByText('Organic Search',{exact:true}).waitFor()
+  await page.locator('.analytics-live strong').filter({hasText:'3'}).waitFor()
   for(const width of [390,820,1440]){
    await page.setViewportSize({width,height:900})
    assert(!await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),'Analytics overflow '+width)
