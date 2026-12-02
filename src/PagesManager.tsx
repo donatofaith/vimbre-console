@@ -10,11 +10,12 @@ type Section={heading:string;paragraphs:string[];image?:BlogImage}
 const hasContent=(s:Section)=>Boolean(s.heading.trim()||s.image||s.paragraphs.some(p=>{const d=richDocument(p);return d?d.blocks.length>0:Boolean(p.trim())}))
 const activeSections=(d:Draft)=>d.faq?.length?d.sections.filter(hasContent):d.sections
 type Faq={question:string;answer:string}
-type Draft={faq?:Faq[];slug:string;title:string;description:string;seoTitle:string;metaDescription:string;canonical:string;robots:string;navigationLabel:string;showHeader:boolean;showFooter:boolean;includeInSitemap:boolean;featuredImage?:BlogImage;sections:Section[]}
+type MenuPlacement='standalone'|'parent'|'child'
+type Draft={faq?:Faq[];slug:string;title:string;description:string;seoTitle:string;metaDescription:string;canonical:string;robots:string;navigationLabel:string;menuPlacement:MenuPlacement;parentMenu:string;showHeader:boolean;showFooter:boolean;includeInSitemap:boolean;featuredImage?:BlogImage;sections:Section[]}
 type RecordPage={id:string;slug:string;draft:Draft;published:Draft|null;status:string;revision:number;first_published_at:string|null}
 type PageSummary={id:string;slug:string;title:string;status:string;revision:number;has_changes:boolean}
 const reserved=new Set(['app','api','auth','blog','careers','pricing','login','signup','join','forgot','reset-password','faq','how-it-works','integrations','tour','contact','privacy','terms','competition-terms','for-companies','for-founders','for-individuals','cyber-monday','role-guide','handover-share','demo','walkthrough','assets','templates','robots','sitemap','llms','favicon','index','admin'])
-const blank=():Draft=>({slug:'',title:'',description:'',seoTitle:'',metaDescription:'',canonical:'',robots:'index,follow',navigationLabel:'',showHeader:false,showFooter:false,includeInSitemap:true,faq:[],sections:[{heading:'',paragraphs:['']}]})
+const blank=():Draft=>({slug:'',title:'',description:'',seoTitle:'',metaDescription:'',canonical:'',robots:'index,follow',navigationLabel:'',menuPlacement:'standalone',parentMenu:'',showHeader:false,showFooter:false,includeInSitemap:true,faq:[],sections:[{heading:'',paragraphs:['']}]})
 const slugify=(text:string)=>text.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,100)
 const problems:{[key:string]:string}={invalid_input:'Complete the page title, description, sections, images and page settings.',slug_exists:'That web address is already being used.',slug_locked:'You cannot change a page URL after its first publication.',conflict:'This page was changed by another editor. Reload it before continuing.',access_denied:'Only the authorised website owner can manage pages.'}
 async function pageRequest(action:string,id:string|null=null,revision:number|null=null,data:unknown={}){
@@ -38,6 +39,7 @@ function validate(draft:Draft){
  if((draft.faq??[]).length>30||(draft.faq??[]).some(item=>!item.question.trim()||item.question.trim().length>200||!item.answer.trim()||item.answer.trim().length>2000))return 'Complete every FAQ question and answer, or remove the empty entry.'
  if(new Set((draft.faq??[]).map(item=>item.question.trim().toLowerCase())).size!==(draft.faq??[]).length)return 'Each FAQ question must be unique.'
  if(draft.canonical&&draft.canonical!=='https://vimbre.com/'+draft.slug)return 'The canonical address must match the page URL on vimbre.com.'
+ if(draft.menuPlacement==='child'&&!draft.parentMenu)return 'Choose the parent menu for this child page.'
  return ''
 }
 export function PagesManager(){
@@ -54,7 +56,7 @@ export function PagesManager(){
   <div className="page-heading"><div><h1 id="page-title" tabIndex={-1}>Pages</h1><p className="muted">Create and publish website pages without changing the application code.</p></div>
    {selected===undefined&&<button type="button" className="primary" onClick={()=>setSelected(null)}>New page</button>}
   </div>
-  {selected!==undefined?<PageEditor key={selected?.id??'new'} entry={selected} close={close}/>:
+  {selected!==undefined?<PageEditor key={selected?.id??'new'} entry={selected} pages={rows} close={close}/>:
   <>
    <label className="website-search">Find a page<input type="search" value={search} placeholder="Search published pages and drafts" onChange={e=>{setPage(0);setSearch(e.target.value)}}/></label>
    {error&&<p role="alert" className="error">{error}</p>}
@@ -65,7 +67,7 @@ export function PagesManager(){
   </>}
  </section>
 }
-function PageEditor({entry,close}:{entry:RecordPage|null;close:()=>void}){
+function PageEditor({entry,pages,close}:{entry:RecordPage|null;pages:PageSummary[];close:()=>void}){
  const [record,setRecord]=useState(entry),[draft,setDraft]=useState<Draft>(entry?.draft??blank())
  const [saved,setSaved]=useState(JSON.stringify(entry?.draft??blank()))
  const [busy,setBusy]=useState(false),[uploading,setUploading]=useState(false)
@@ -123,8 +125,10 @@ function PageEditor({entry,close}:{entry:RecordPage|null;close:()=>void}){
     <button type="button" className="secondary" disabled={disabled||(draft.faq??[]).length>=30} onClick={()=>edit({faq:[...(draft.faq??[]),{question:'',answer:''}]})}>Add question</button>
    </div></details>
    <details className="cms-settings" open><summary>Navigation and sitemap</summary><div className="cms-settings-fields">
+    <label>Menu placement<select value={draft.menuPlacement??'standalone'} onChange={e=>{const menuPlacement=e.target.value as MenuPlacement;edit({menuPlacement,parentMenu:menuPlacement==='child'?draft.parentMenu:'',showHeader:menuPlacement!=='standalone'})}}><option value="standalone">Standalone page</option><option value="parent">Parent menu item</option><option value="child">Child page</option></select></label>
+    {draft.menuPlacement==='child'&&<label>Parent menu<select required value={draft.parentMenu} onChange={e=>edit({parentMenu:e.target.value})}><option value="">Choose a parent</option><option value="templates">Templates</option>{pages.filter(page=>page.id!==record?.id).map(page=><option key={page.id} value={page.slug}>{page.title}</option>)}</select></label>}
     <label>Navigation label<input maxLength={45} placeholder={draft.title||'Page title'} value={draft.navigationLabel} onChange={e=>edit({navigationLabel:e.target.value})}/></label>
-    <label className="cms-toggle"><input type="checkbox" checked={draft.showHeader} onChange={e=>edit({showHeader:e.target.checked})}/>Show in header navigation</label>
+    <p className="muted">Parent items appear in the header. Child pages appear inside their selected dropdown. Standalone pages stay out of the header.</p>
     <label className="cms-toggle"><input type="checkbox" checked={draft.showFooter} onChange={e=>edit({showFooter:e.target.checked})}/>Show in footer navigation</label>
     <label className="cms-toggle"><input type="checkbox" checked={draft.includeInSitemap} onChange={e=>edit({includeInSitemap:e.target.checked})}/>Include in XML sitemap</label>
     <p className="muted">Published indexable pages appear automatically in llms.txt. Noindex excludes the page from the sitemap and automatic llms.txt entries.</p>

@@ -66,3 +66,10 @@ button.warning:hover:not(:disabled){background:#ffe7ad;color:#623900}
 @media(min-width:1440px) {
   .body > main {padding-inline:clamp(24px,3vw,48px)}
 }
+
+.console-nav-group{display:block}
+.console-nav-group>summary{display:flex;align-items:center;justify-content:space-between;min-height:32px;padding:4px 11px;color:#b0c2d3;font-size:11px;font-weight:650;cursor:pointer;list-style:none}
+.console-nav-group>summary::-webkit-details-marker{display:none}
+.console-nav-chevron{transition:transform 160ms ease}
+.console-nav-group[open] .console-nav-chevron{transform:rotate(180deg)}
+.console-nav-links{display:grid;gap:3px;padding-top:3px}
