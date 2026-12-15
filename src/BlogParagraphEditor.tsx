@@ -39,6 +39,7 @@ export function BlogParagraphEditor({paragraphs,onChange,disabled}:{paragraphs:s
   const command=({b:'bold',i:'italic',u:'underline'} as Record<string,string>)[e.key.toLowerCase()];
   if(command){e.preventDefault();execute(command)}
  }
+ function applyFontSize(delta:number){if(disabled)return;const editor=field.current,selection=window.getSelection();if(!editor||!selection)return;const current=selection.rangeCount?selection.getRangeAt(0):null;const range=current&&!current.collapsed&&editor.contains(current.commonAncestorContainer)?current.cloneRange():selectedRange.current?.cloneRange();if(!range||range.collapsed||!editor.contains(range.commonAncestorContainer)||!range.toString().trim()){setNotice('Select text before changing its size.');return}const block=(node:Node)=>{const element=node instanceof Element?node:node.parentElement;return element?.closest('p,div,li,td,th,blockquote,h3,h4')};if(block(range.startContainer)!==block(range.endContainer)){setNotice('Select text within one paragraph or table cell.');return}const parent=range.startContainer instanceof Element?range.startContainer:range.startContainer.parentElement;const currentSize=Number.parseInt(parent?window.getComputedStyle(parent).fontSize:'15',10)||15;const nextSize=Math.max(12,Math.min(32,currentSize+delta));if(nextSize===currentSize)return;const span=document.createElement('span');span.style.fontSize=nextSize+'px';span.append(range.extractContents());range.insertNode(span);const nextRange=document.createRange();nextRange.selectNodeContents(span);selection.removeAllRanges();selection.addRange(nextRange);rememberSelection();record();setNotice('Text size updated. Save the article to keep the change.')}
  function insertLink(){if(disabled)return;const selection=window.getSelection();const editor=field.current
   if(!selection||!editor){setNotice('Select the words to link first.');return}
   const current=selection.rangeCount?selection.getRangeAt(0):null
@@ -70,6 +71,8 @@ export function BlogParagraphEditor({paragraphs,onChange,disabled}:{paragraphs:s
    <button type='button' disabled={disabled} aria-label='Bold' title='Bold (Ctrl+B)' onMouseDown={e=>e.preventDefault()} onClick={()=>execute('bold')}><strong>B</strong></button>
    <button type='button' disabled={disabled} aria-label='Italic' title='Italic (Ctrl+I)' onMouseDown={e=>e.preventDefault()} onClick={()=>execute('italic')}><em>I</em></button>
    <button type='button' disabled={disabled} aria-label='Underline' title='Underline (Ctrl+U)' onMouseDown={e=>e.preventDefault()} onClick={()=>execute('underline')}><u>U</u></button>
+   <button type='button' disabled={disabled} aria-label='Decrease font size' title='Decrease selected text size' onMouseDown={e=>e.preventDefault()} onClick={()=>applyFontSize(-2)}>A−</button>
+   <button type='button' disabled={disabled} aria-label='Increase font size' title='Increase selected text size' onMouseDown={e=>e.preventDefault()} onClick={()=>applyFontSize(2)}>A+</button>
    <button type='button' disabled={disabled} onMouseDown={e=>e.preventDefault()} onClick={insertLink}>Link</button>
    <button type='button' disabled={disabled} onMouseDown={e=>e.preventDefault()} onClick={insertTable}>Insert table</button>
    <button type='button' disabled={disabled} onMouseDown={e=>e.preventDefault()} onClick={addRow}>Add row</button>
