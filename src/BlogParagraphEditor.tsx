@@ -31,12 +31,7 @@ export function BlogParagraphEditor({paragraphs,onChange,disabled}:{paragraphs:s
   const range=current&&editor.contains(current.commonAncestorContainer)?current.cloneRange():selectedRange.current?.cloneRange();
   editor.focus({preventScroll:true});
   if(range&&editor.contains(range.commonAncestorContainer)){selection.removeAllRanges();selection.addRange(range)}
-  if(name==='italic'&&range&&!range.collapsed&&editor.contains(range.commonAncestorContainer)){
-   const node=range.commonAncestorContainer instanceof Element?range.commonAncestorContainer:range.commonAncestorContainer.parentElement;
-   const existing=node?.closest('em,i');
-   if(existing&&editor.contains(existing)){const parent=existing.parentNode;if(parent){while(existing.firstChild)parent.insertBefore(existing.firstChild,existing);parent.removeChild(existing)}}
-   else{const em=document.createElement('em');em.append(range.extractContents());range.insertNode(em);const next=document.createRange();next.selectNodeContents(em);selection.removeAllRanges();selection.addRange(next)}
-  }else{if(['bold','underline'].includes(name))document.execCommand('styleWithCSS',false,'false');document.execCommand(name,false,argument)}
+  document.execCommand('styleWithCSS',false,'false');document.execCommand(name,false,argument)
   rememberSelection();record()
  }
  function formattingShortcut(e:React.KeyboardEvent<HTMLDivElement>){
