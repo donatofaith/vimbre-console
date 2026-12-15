@@ -8,6 +8,7 @@ describe('structured blog editor serialization',()=>{
   const html=renderToStaticMarkup(<>{renderRich(value)}</>)
   expect(html).toContain('<strong>Bold</strong>');expect(html).toContain('<em> italic</em>');expect(html).toContain('<u> underline</u>')
  })
+ it('round-trips bounded font sizes through the rich document renderers',()=>{const value=encodeDocument([{type:'p',children:[{type:'span',size:22,children:[{type:'text',text:'Larger'}]}]}]);expect(richHtml(richDocument(value)!.blocks)).toContain('<span style="font-size:22px">Larger</span>');expect(renderToStaticMarkup(<>{renderRich(value)}</>)).toContain('style="font-size:22px"');expect(richHtml([{type:'span',size:99,children:[{type:'text',text:'Text'}]}])).toBe('Text')})
  it('renders editable tables with semantic cells',()=>{
   const blocks=[{type:'table',children:[{type:'tbody',children:[{type:'tr',children:[{type:'td',children:[{type:'text',text:'Task'}]},{type:'td',children:[{type:'text',text:'Owner'}]}]}]}]}]
   const html=richHtml(blocks)

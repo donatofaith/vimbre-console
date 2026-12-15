@@ -2,9 +2,9 @@ import { createElement } from 'react'
 import type { ReactNode } from 'react'
 
 export const RICH_PREFIX='@vimbre-rich-v1:'
-export type RichNode={type:string;text?:string;href?:string;children?:RichNode[]}
+export type RichNode={type:string;text?:string;href?:string;size?:number;children?:RichNode[]}
 export type RichDocument={blocks:RichNode[]}
-const supported=new Set(['p','div','strong','em','u','a','br','table','tbody','thead','tr','td','th','ul','ol','li','blockquote','h3','h4'])
+const supported=new Set(['p','div','strong','em','u','a','br','table','tbody','thead','tr','td','th','ul','ol','li','blockquote','h3','h4','span'])
 export function isRich(value:string){return value.startsWith(RICH_PREFIX)}
 export function validLink(value:string):string|null{try{const u=new URL(value);return u.protocol==='https:'&&!u.username&&!u.password?u.href:null}catch{return null}}
 export function richDocument(value:string):RichDocument|null{
@@ -28,6 +28,7 @@ export function fromDom(node:Node,depth=0):RichNode[]{
  if(['script','style','iframe','object','svg','img','video','audio'].includes(tag))return []
  const children=Array.from(node.childNodes).flatMap(child=>fromDom(child,depth+1))
  const formatted=inlineStyles(children,element.getAttribute('style')??'',tag)
+ if(tag==='span'){const size=Number.parseInt(element.style.fontSize,10);return size>=12&&size<=32?[{type:'span',size,children:formatted}]:formatted}
  if(!supported.has(tag))return formatted
  if(tag==='br')return [{type:'br'}]
  if(tag==='a'){const href=validLink(element.getAttribute('href')??'');return href?[{type:'a',href,children:formatted}]:formatted}
@@ -54,6 +55,7 @@ export function richHtml(nodes:RichNode[],depth=0):string{if(depth>18)return '';
  if(!supported.has(type))return richHtml(Array.isArray(node.children)?node.children:[],depth+1)
  const content=richHtml(Array.isArray(node.children)?node.children:[],depth+1)
  if(type==='a'){const url=validLink(String(node.href??''));return url?'<a href="'+escapeHtml(url)+'" rel="noopener noreferrer">'+content+'</a>':content}
+ if(type==='span'){const size=Number(node.size);return Number.isInteger(size)&&size>=12&&size<=32?'<span style="font-size:'+size+'px">'+content+'</span>':content}
  return '<'+type+'>'+content+'</'+type+'>'
  }).join('')}
 export function renderRich(value:string):ReactNode|null {const parsed=richDocument(value);if(!parsed)return null
@@ -63,6 +65,7 @@ export function renderRich(value:string):ReactNode|null {const parsed=richDocume
    const children=Array.isArray(node.children)?node.children.map((child,i)=>render(child,key+'-'+i,depth+1)):[]
    if(!supported.has(type))return children
    if(type==='a'){const url=validLink(String(node.href??''));return url?createElement('a',{key,href:url,rel:'noopener noreferrer'},...children):children}
+   if(type==='span'){const size=Number(node.size);return Number.isInteger(size)&&size>=12&&size<=32?createElement('span',{key,style:{fontSize:size+'px'}},...children):children}
    return createElement(type,{key},...children)
  }
  return createElement('div',{className:'blog-rich-content'},...parsed.blocks.map((node,i)=>render(node,String(i))))
