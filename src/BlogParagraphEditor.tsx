@@ -1,6 +1,6 @@
 import {useEffect,useRef,useState} from 'react'
 import type {ReactNode} from 'react'
-import {editorHtml,paragraphStorage,renderRich,richDocument,validLink} from './blog-rich'
+import {editorHtml,paragraphStorage,renderRich,validLink} from './blog-rich'
 
 const MARKUP=/\[([^\]\n]+)\]\((https:\/\/[^\s)]+)\)|\*\*([^*\n]+)\*\*|\*([^*\n]+)\*|\+\+([^+\n]+)\+\+/g
 export function formattedParagraph(value:string):ReactNode[]{
@@ -28,7 +28,7 @@ export function BlogParagraphEditor({paragraphs,onChange,disabled}:{paragraphs:s
  }
  function execute(name:string,argument?:string){if(disabled)return;const editor=field.current,selection=window.getSelection();if(!editor||!selection)return;
   const current=selection.rangeCount?selection.getRangeAt(0):null;
-  const range=current&&editor.contains(current.commonAncestorContainer)?current.cloneRange():selectedRange.current?.cloneRange();
+  const range=current&&!current.collapsed&&editor.contains(current.commonAncestorContainer)?current.cloneRange():selectedRange.current?.cloneRange();
   editor.focus({preventScroll:true});
   if(range&&editor.contains(range.commonAncestorContainer)){selection.removeAllRanges();selection.addRange(range)}
   document.execCommand('styleWithCSS',false,'false');document.execCommand(name,false,argument)
@@ -84,6 +84,5 @@ export function BlogParagraphEditor({paragraphs,onChange,disabled}:{paragraphs:s
   {link&&<div className='blog-link-panel' role='group' aria-label='Insert link'><p>Selected text: <strong>{link.text}</strong></p><label>Link URL (HTTPS only)<input type='url' inputMode='url' placeholder='https://example.com' value={link.url} onChange={e=>setLink({...link,url:e.target.value})}/></label><div><button type='button' className='primary' onClick={applyLink}>Apply link</button><button type='button' className='secondary' onClick={()=>{setLink(null);linkRange.current=null;selectedRange.current=null;setNotice('')}}>Cancel</button></div></div>}
   <p className='muted'>Select text to format it. Ctrl+B, Ctrl+I and Ctrl+U work inside the editor. You can also leave this area empty when your section contains an image.</p>
   {notice&&<p className={notice==='Link added.'?'staff-notice':'error'} role='status'>{notice}</p>}
-  <div className='blog-format-preview' aria-label='Formatted content preview'><strong>Preview</strong>{paragraphs.map((p,i)=>{const parsed=richDocument(p);return parsed?<div key={i}>{renderRich(p)}</div>:p?<p key={i}>{formattedParagraph(p)}</p>:null})}</div>
  </div>
 }
