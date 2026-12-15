@@ -41,3 +41,15 @@
 .career-tabs,.career-section-heading{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:24px}.career-section-heading{justify-content:space-between}.career-section-heading h2{margin:0 0 6px}.career-manager{min-width:0}.career-manager .website-fields{margin-bottom:0}.career-manager .website-list{margin-top:20px}.career-tabs button,.career-manager button,.career-actions button{white-space:nowrap;min-width:max-content;min-height:44px}.career-manager .website-editor-actions{align-items:center}.career-manager .website-editor-actions button{flex:0 1 auto}.career-manager label{min-width:0}.career-manager .candidate-detail button{max-width:100%}@media(max-width:640px){.career-tabs{gap:8px}.career-tabs button{flex:1 1 auto}.career-section-heading>button{width:100%}.career-actions>button{flex:1 1 auto!important}.career-manager .website-list button{width:100%}}
 
 .website-section-order{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.website-section-order>span{font-size:13px;color:#526579;margin-right:auto}.website-editor-actions .danger,.website-confirm .danger{min-height:44px;padding:10px 14px;border:1px solid #b42318;border-radius:8px;background:#b42318;color:#fff;font:inherit;cursor:pointer}.website-editor-actions .danger:disabled,.website-confirm .danger:disabled{opacity:.55;cursor:not-allowed}@media(max-width:640px){.website-section-order{align-items:stretch}.website-section-order button{flex:1 1 110px}}
+
+
+/* Centered, viewport-safe confirmation dialog for destructive blog actions. */
+.website-confirm{position:fixed;inset:0;z-index:10000;display:flex;align-items:center;justify-content:center;box-sizing:border-box;padding:20px;background:rgba(10,24,40,.58);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}
+.website-confirm-panel{width:min(100%,460px);max-height:calc(100dvh - 40px);overflow:auto;box-sizing:border-box;padding:26px;border:1px solid #d7e0e9;border-radius:16px;background:#fff;color:#102a43;box-shadow:0 24px 70px rgba(0,0,0,.24)}
+.website-confirm-panel h2{margin:0 0 10px;font-size:20px;line-height:1.3}
+.website-confirm-panel p{margin:0;color:#526579;line-height:1.6;overflow-wrap:anywhere}
+.website-confirm-actions{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;margin-top:24px}
+.website-confirm-actions button{min-width:112px;min-height:44px}
+.website-confirm button:focus-visible{outline:3px solid #2563eb;outline-offset:3px}
+@media(max-width:480px){.website-confirm{padding:14px;align-items:center}.website-confirm-panel{padding:22px 18px;border-radius:14px}.website-confirm-actions{display:grid;grid-template-columns:1fr 1fr}.website-confirm-actions button{min-width:0;width:100%}}
+@media(max-height:420px){.website-confirm{align-items:flex-start;overflow-y:auto}.website-confirm-panel{margin:auto 0;max-height:none}}
