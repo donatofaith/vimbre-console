@@ -64,5 +64,6 @@ as $function$
   select private.console_website_delete(p_id, p_revision)
 $function$;
 
+revoke all on function private.console_website_delete(uuid, integer) from public, anon, authenticated;
 revoke all on function public.console_website_delete(uuid, integer) from public, anon;
 grant execute on function public.console_website_delete(uuid, integer) to authenticated;
