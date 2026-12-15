@@ -1,5 +1,5 @@
 import {useEffect,useRef} from 'react'
-import {encodeDocument,editorHtml,fromDom,richDocument} from './blog-rich'
+import {encodeDocument,editorHtml,fromDom} from './blog-rich'
 
 export function BlogHeadingEditor({value,onChange,disabled}:{value:string;onChange:(value:string,plainText:string)=>void;disabled:boolean}) {
  const field=useRef<HTMLDivElement>(null),last=useRef(value),rangeRef=useRef<Range|null>(null)
