@@ -1,8 +1,8 @@
 import {useEffect,useRef,useState} from 'react'
 import type {ReactNode} from 'react'
-import {editorHtml,paragraphStorage,renderRich,richDocument,validLink} from './blog-rich'
+import {editorHtml,paragraphStorage,renderRich,validLink} from './blog-rich'
 
-const MARKUP=/\[([^\]\n]+)\]\((https:\/\/[^\s)]+)\)|\*\*([^*\n]+)\*\*|\*([^*\n]+)\*|\+\+([^+\n]+)\+\+/g
+const MARKUP=/\[([^\]\n]+)\]\((https:\/\/[^\s)]+)\)|\*\*([^*\n]+)\*\*|\*([^*\n]+)\|\+\+([^+\n]+)\+\+/g
 export function formattedParagraph(value:string):ReactNode[]{
  const rich=renderRich(value);if(rich)return [rich]
  const parts:ReactNode[]=[];let cursor=0
