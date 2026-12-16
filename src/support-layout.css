@@ -124,3 +124,17 @@
   white-space:normal;
   overflow-wrap:anywhere;
 }
+
+/* Constrain the card's grid track so its subject wraps inside the available phone width. */
+.support-request{
+  box-sizing:border-box;
+  grid-template-columns:minmax(0,1fr);
+}
+.support-request strong{
+  display:block;
+  width:100%;
+  min-width:0;
+  max-width:100%;
+  white-space:normal;
+  overflow-wrap:anywhere;
+}
