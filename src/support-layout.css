@@ -138,3 +138,32 @@
   white-space:normal;
   overflow-wrap:anywhere;
 }
+
+
+/* Keep the mobile Support page and its request pane inside the actual viewport. */
+@media(max-width:900px){
+  .layout:has(.support-console),
+  .body:has(.support-console),
+  .layout .body>main:has(.support-console){
+    box-sizing:border-box;width:100%;max-width:100%;min-width:0;
+  }
+  .layout .body>main:has(.support-console:not(:has(.support-desk.has-conversation))){
+    flex:1 1 auto;width:100%;min-width:0;overflow-x:hidden;
+  }
+  .support-console,
+  .support-desk:not(.has-conversation),
+  .support-requests,
+  .support-list-controls,
+  .support-request-list{
+    box-sizing:border-box;width:100%;max-width:100%;min-width:0;
+  }
+  .support-request{
+    box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr);
+    width:100%;max-width:100%;min-width:0;
+  }
+  .support-request strong,
+  .support-request>span,
+  .support-request time{
+    min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere;
+  }
+}
