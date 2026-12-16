@@ -4,7 +4,7 @@ import {useState}from 'react'
 
 type HealthCompany={
  company_id:string;company_name:string;access_plan:string|null;access_status:string|null;stripe_status:string|null;
- seats:number;active_people:number;decisions:number;context_added:number;roles_filled:number;
+ seats:number;seat_limit:number|null;active_people:number;decisions:number;context_added:number;roles_filled:number;
  on_time:number;due_tasks:number;role_views:number;capture_kept:number;capture_reviewed:number;
  onboarding_steps:number;health:string|null
 }
@@ -21,7 +21,7 @@ function HealthCompanyCard({row,healthConfirmed,onboardingConfirmed}:{row:Health
   <summary className="health-company-summary">
    <strong className="health-company-name">{row.company_name}</strong>
    <span className="health-company-plan">{row.access_plan??'Plan not recorded'} <span aria-hidden="true">·</span> {readable(row.access_status)}</span>
-   <span className="health-company-active">{row.active_people} of {row.seats} active people</span>
+   <span className="health-company-active">{row.active_people} active in 7 days · {row.seats} of {row.seat_limit??'—'} seats used</span>
    <span className="health-company-expand" aria-hidden="true">Details</span>
   </summary>
   <dl className="health-company-facts">
@@ -63,14 +63,15 @@ export function HealthReport(){
      {companies.map(row=><HealthCompanyCard key={row.company_id} row={row} healthConfirmed={data.health_confirmed} onboardingConfirmed={data.onboarding_confirmed}/>)}
     </div>
     <div className="health-table-scroll table-wrap">
-     <table><thead><tr>{['Company','Access plan','Access status','Stripe','Health','Active people','Decisions','Added to context','Roles filled','Tasks on time','Cover views','Capture kept'].map(label=><th scope="col" key={label}>{label}</th>)}</tr></thead>
+     <table><thead><tr>{['Company','Access plan','Access status','Stripe','Health','Active people','Seats used','Decisions','Added to context','Roles filled','Tasks on time','Cover views','Capture kept'].map(label=><th scope="col" key={label}>{label}</th>)}</tr></thead>
       <tbody>{companies.map(row=><tr key={row.company_id}>
        <td data-label="Company"><strong>{row.company_name}</strong></td>
        <td data-label="Access plan">{row.access_plan??'Not recorded'}</td>
        <td data-label="Access status">{readable(row.access_status)}</td>
        <td data-label="Stripe">{readable(row.stripe_status)}</td>
        <td data-label="Health">{labelFor(row,data.health_confirmed)}</td>
-       <td data-label="Active people">{row.active_people} / {row.seats}</td>
+       <td data-label="Active people">{row.active_people}</td>
+       <td data-label="Seats used">{row.seats} / {row.seat_limit??'Not recorded'}</td>
        <td data-label="Decisions">{row.decisions}</td>
        <td data-label="Added to context">{row.context_added}</td>
        <td data-label="Roles filled">{row.roles_filled} / {row.seats}</td>
