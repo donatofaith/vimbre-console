@@ -88,3 +88,39 @@
   .support-queues{gap:7px}
   .support-queues button{padding:8px 10px}
 }
+
+
+/* Request cards are buttons; explicitly allow their text to wrap on narrow screens. */
+.support-request{
+  white-space:normal;
+  overflow-wrap:anywhere;
+  word-break:normal;
+  min-width:0;
+  text-align:left;
+}
+.support-request>*{
+  min-width:0;
+  max-width:100%;
+  white-space:normal;
+  overflow-wrap:anywhere;
+  word-break:normal;
+}
+.support-request-meta{
+  flex-wrap:wrap;
+}
+.support-request-meta>span{
+  white-space:normal;
+  overflow-wrap:anywhere;
+}
+.support-request strong{
+  display:block;
+  white-space:normal;
+  overflow-wrap:anywhere;
+  word-break:normal;
+  line-height:1.5;
+}
+.support-request>span:not(.support-request-meta),
+.support-request time{
+  white-space:normal;
+  overflow-wrap:anywhere;
+}
