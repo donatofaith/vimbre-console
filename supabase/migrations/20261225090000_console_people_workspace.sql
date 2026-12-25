@@ -63,7 +63,6 @@ begin
    ) ordinal
   from matching_people
  )
- )
  select jsonb_build_object(
   'rows',coalesce((select jsonb_agg(jsonb_build_object(
    'id',id,'full_name',full_name,'email',email,'role',role,'company',company,
