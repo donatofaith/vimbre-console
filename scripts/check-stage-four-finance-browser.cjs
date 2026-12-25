@@ -81,7 +81,7 @@ const tokenFor=(aal)=>[
   await page.getByText('No live billing events have been recorded in either system.',{exact:false}).waitFor()
   assert(diagnosticRequests>0,'Owner billing diagnostics should load after MFA')
   const mrr=page.locator('.billing-kpis article').first()
-  assert.equal(await mrr.locator('strong').innerText(),'—','Missing subscription data is not paid revenue')
+  assert.equal(await mrr.locator('strong').innerText(),'No paid plans yet','Missing subscription data is not paid revenue')
   for(const width of [320,360,390,768,1024]){
    await page.setViewportSize({width,height:900})
    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Billing viewport overflow: '+width)

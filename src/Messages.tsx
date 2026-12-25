@@ -153,7 +153,7 @@ export function MessagesPage({role}:{role:string}){
  const filteredRows=rows.filter(r=>view==='draft'?r.status==='draft':view==='scheduled'?r.status==='scheduled':r.status==='sent')
  const chosenCompany=companies.find(c=>c.id===draft.audience_value)
  return <section className="stage-page message-console">
-  <div className="page-heading"><div><h1 id="page-title" tabIndex={-1}>Messages to users</h1><p>Choose who receives your message, write it, then preview and send.</p></div></div>
+  <div className="page-heading"><div><h1 id="page-title" tabIndex={-1}>Messages</h1><p>Choose who receives your message, write it, then preview and send.</p></div></div>
   <nav className="message-tabs" aria-label="Message views">{tabs.map(([tab,label])=><button key={tab} type="button" className={view===tab?'active':''} aria-current={view===tab?'page':undefined} onClick={()=>{setView(tab);setError('');setNotice('')}}>{label}{tab!=='compose'&&<span>{rows.filter(r=>r.status===tab).length}</span>}</button>)}</nav>
   {error&&<p role="alert" className="stage-error">{error}</p>}{notice&&<p role="status" className="stage-notice">{notice}</p>}
   {view==='compose'?<form ref={form} className="card message-composer" onSubmit={e=>{e.preventDefault();void act('save')}}>
@@ -195,7 +195,7 @@ export function MessagesPage({role}:{role:string}){
     <section className="message-step" aria-labelledby="message-delivery-title">
      <div className="message-step-heading"><span className="message-step-num">3</span><div><h2 id="message-delivery-title">Delivery</h2><p>Choose how and when the message reaches recipients.</p></div></div>
      <p className="message-channel">✓ In-app notification <span>All matching active recipients</span></p>
-     {role==='owner'&&<label className="message-email-option"><input type="checkbox" checked={Boolean(draft.email_enabled)} disabled={busy||locked} onChange={e=>edit('email_enabled',e.target.checked)}/><span><strong>Also email subscribed recipients</strong><small>Only users who opted in will receive Brevo emails, each with an Unsubscribe link.</small></span></label>}
+     {role==='owner'&&<label className="message-email-option"><input type="checkbox" checked={Boolean(draft.email_enabled)} disabled={busy||locked} onChange={e=>edit('email_enabled',e.target.checked)}/><span><strong>Also email subscribed recipients</strong><small>Only people who opted in will receive Brevo emails, each with an Unsubscribe link.</small></span></label>}
      <label>When to send<select value={schedule?'later':'now'} disabled={busy||locked} onChange={e=>{if(e.target.value==='now')setSchedule('');else if(!schedule)setSchedule(dateInput(new Date(Date.now()+3600000).toISOString()));setConfirmation(null)}}><option value="now">As soon as I confirm</option><option value="later">Schedule for later</option></select></label>
      {schedule&&<label>Scheduled time (your local time)<input type="datetime-local" required min={dateInput(new Date().toISOString())} value={schedule} disabled={busy||locked} onChange={e=>{setSchedule(e.target.value);setConfirmation(null)}}/><small>Confirmation shows the time in London.</small></label>}
      <details className="message-advanced"><summary>Advanced options <span>Message type, optional button link, expiry</span></summary>
@@ -206,7 +206,7 @@ export function MessagesPage({role}:{role:string}){
     </section>
     <section className="message-step message-preview-step" aria-labelledby="message-preview-title">
      <div className="message-step-heading"><span className="message-step-num">4</span><div><h2 id="message-preview-title">Preview and send</h2><p>Review how it looks before sending it.</p></div></div>
-     <div className="message-preview-card"><small>{selectedPerson?'Preview for '+selectedPerson.full_name:'Example preview · names and companies are filled in for each user'}</small><h3>{previewTitle||'Your message title'}</h3><p>{previewBody||'Your message will appear here.'}</p></div>
+     <div className="message-preview-card"><small>{selectedPerson?'Preview for '+selectedPerson.full_name:'Example preview · names and companies are filled in for each person'}</small><h3>{previewTitle||'Your message title'}</h3><p>{previewBody||'Your message will appear here.'}</p></div>
      <div className="message-action-row"><button type="submit" className="secondary" disabled={busy||locked}>Save draft</button>{role!=='growth'&&<button type="button" className="primary" disabled={busy||locked||!draft.title.trim()||!draft.body.trim()} onClick={()=>void act('preview')}>Preview &amp; send</button>}</div>
      <p className="message-field-hint">Save draft never sends anything. Preview &amp; send shows one final recipient and delivery confirmation.</p>
      {deliveryEnabled===false&&<p role="status">Message delivery is paused.</p>}{deliveryEnabled===null&&<p role="status">Delivery status is unconfirmed.</p>}

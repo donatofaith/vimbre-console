@@ -1,24 +1,30 @@
-.billing-page{max-width:none}.billing-overview{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px}.billing-overview article{display:grid;gap:12px}.billing-overview span{font-size:13px;color:var(--ink-soft)}.billing-overview strong{font-size:28px;color:#102a43}.billing-records.card{padding:0;overflow:hidden}.billing-toolbar{display:flex;justify-content:space-between;gap:16px;padding:16px 20px;border-bottom:1px solid #e2e8f0;flex-wrap:wrap}.billing-views{display:flex;gap:4px;background:#f0f3f8;padding:4px;border-radius:8px}.billing-views button{min-height:44px;padding:8px 14px;border:0;border-radius:6px;background:none;color:var(--ink-soft);font:inherit;cursor:pointer}.billing-views button[aria-pressed=true]{background:white;color:#174b9a;box-shadow:0 1px 3px #102a4315}.billing-filters{display:flex;gap:12px;align-items:center}.billing-filters :is(input,select){min-height:44px;padding:10px 12px;max-width:100%;border:1px solid #c8d2e1;border-radius:8px;font:inherit;background:white;color:#102a43}.billing-company{min-height:44px;padding:8px 0;border:0;background:none;color:#174b9a;text-align:left;font:inherit;font-weight:600;cursor:pointer}.billing-empty{padding:48px 24px;text-align:center;color:var(--ink-soft)}.billing-empty h2{font-size:18px;color:#102a43;margin:0 0 8px}.billing-empty p{margin:0;line-height:1.6}.billing-details-heading{display:flex;align-items:center;justify-content:space-between;gap:16px}.billing-details-heading h2{margin:0}.billing-details dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:24px;margin-block:24px}.billing-details dt{font-size:12px;color:var(--ink-soft)}.billing-details dd{margin:8px 0 0;font-size:14px;overflow-wrap:anywhere}.billing-provider{display:inline-flex;align-items:center;min-height:44px;color:#174b9a}.billing-page :is(button,input,select,a):focus-visible{outline:2px solid #2563d9;outline-offset:3px}@media(max-width:600px){.billing-toolbar{padding:12px;gap:12px}.billing-filters{width:100%;flex-wrap:wrap}.billing-filters label{flex:1;min-width:120px}.billing-filters :is(input,select){width:100%}.billing-overview{grid-template-columns:1fr}.billing-details-heading{align-items:flex-start}.billing-details-heading h2{font-size:18px}.billing-empty{padding:32px 20px}}
-
-/* Billing workspace refresh */
-.billing-nav{display:flex;gap:6px;overflow-x:auto;padding:5px;margin:8px 0 22px;border-bottom:1px solid #e2e8f0}
-.billing-nav button{white-space:nowrap;border:0;background:transparent;color:var(--ink-soft);padding:12px 16px;border-bottom:2px solid transparent;font:inherit;font-weight:550;cursor:pointer}
-.billing-nav button.active{color:#174b9a;border-color:#2563eb}
-.billing-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:18px}
-.billing-kpis article{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:18px;display:grid;gap:9px;min-width:0}
-.billing-kpis span{font-size:13px;color:var(--ink-soft)}
-.billing-kpis strong{font-size:25px;letter-spacing:-.025em;color:#102a43;overflow-wrap:anywhere}
-.billing-kpis small{font-size:12px;color:#7b8798}
-.billing-overview-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
-.billing-overview-grid>.card{padding:20px;min-width:0}
-.billing-overview-grid header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
-.billing-overview-grid h2,.billing-records h2{font-size:16px;margin:0;color:#102a43}
-.billing-overview-grid header button{border:0;background:none;color:#2563a6;font:inherit;cursor:pointer}
-.billing-mini-list>div{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid #edf1f5}
-.billing-mini-list>div:first-child{border-top:0}
-.billing-mini-list span{display:grid;gap:4px;font-size:14px;color:#24364b}
-.billing-mini-list small{font-size:12px;color:#7b8798}
-.billing-mini-list b{font-size:13px;font-weight:550}
-.billing-records .billing-toolbar{align-items:center}
-@media(max-width:900px){.billing-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:600px){.billing-kpis{grid-template-columns:1fr 1fr;gap:9px}.billing-kpis article{padding:14px}.billing-kpis strong{font-size:20px}.billing-overview-grid{grid-template-columns:1fr}.billing-nav{margin-bottom:16px}.billing-nav button{padding:11px 13px}}
+.billing-page{max-width:none}
+.billing-page .page-heading{margin-bottom:0}
+.billing-page .users-main{gap:0}
+.billing-nav{display:flex;overflow-x:auto;scrollbar-width:none}
+.billing-nav button{white-space:nowrap}.billing-nav button:focus-visible{outline-offset:-3px}
+.billing-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;font-variant-numeric:tabular-nums}
+.billing-kpis article{display:grid;align-content:start;gap:6px;min-width:0;padding:16px 20px}
+.billing-kpis span{color:var(--ink-soft)}
+.billing-kpis strong{display:flex;flex-wrap:wrap;gap:0 18px;min-height:34px;font:700 26px/34px 'Plus Jakarta Sans Variable',sans-serif;color:var(--navy);overflow-wrap:anywhere}
+.billing-kpis strong b{font-weight:inherit}.billing-kpis strong.is-missing{align-items:center;font-size:17px;font-weight:600;color:var(--ink-soft)}
+.billing-kpis small{font-size:13px;color:var(--ink-soft)}
+.link-button{min-height:44px;padding:0;border-radius:4px;background:transparent;color:var(--blue);font-weight:600}
+.link-button:hover{text-decoration:underline;text-underline-offset:4px}
+.billing-page .panel-head{min-height:44px;padding-block:6px}
+.billing-due ul{list-style:none;margin:0;padding:0}
+.billing-due li{display:grid;grid-template-columns:minmax(120px,1fr) minmax(0,2fr) auto;align-items:center;gap:16px;min-height:48px;padding:2px 20px;border-top:1px solid var(--rule)}
+.billing-due li span{color:#33485f}.billing-due li :is(strong,span){overflow-wrap:anywhere}.billing-due li strong{font-weight:600}
+.billing-latest{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:18px}
+.billing-latest .recent li{min-height:56px}.billing-latest .recent :is(strong,b){font-weight:600}
+.billing-latest .recent li>.company-state{flex:none}.billing-latest .recent small{display:block;font-size:13px;color:var(--ink-soft)}
+.users-message.is-plain{border-top:0;border:1px solid var(--border)}
+.users-message p{margin:0;color:var(--ink-soft)}
+.billing-page .users-tools input{flex:1 1 200px;max-width:320px;min-width:0}
+.billing-count{margin:0 0 0 auto;color:var(--ink-soft);font-variant-numeric:tabular-nums}
+.panel-invoices{list-style:none;margin:0;padding:0}.panel-invoices li{display:flex;align-items:center;justify-content:space-between;gap:12px}
+@media(max-width:640px){
+  .billing-kpis{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.billing-kpis article{padding:12px 14px}.billing-kpis article:first-child:nth-last-child(3){grid-column:1/-1}
+  .billing-due li{grid-template-columns:minmax(0,1fr) auto;gap:0 12px;padding:8px 14px}.billing-due li span{grid-row:2}.billing-due li button{grid-column:2;grid-row:1/3}
+  .billing-page .users-tools input{flex-basis:100%;max-width:none}
+}

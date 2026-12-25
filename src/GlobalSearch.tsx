@@ -25,12 +25,12 @@ export function GlobalSearch({people,companies}:{people:boolean;companies:boolea
   if(current!==run.current)return
   setBusy(false);setResults({error,people:found.slice(0,5).map(p=>({id:p.id,name:p.full_name,detail:p.company})),companies:firms.slice(0,5).map(c=>({id:c.id,name:c.name,detail:c.plan_name??''}))})
  }
- const label=people&&companies?'Search users and companies':people?'Search users':'Find a company',empty=results&&!results.people.length&&!results.companies.length
+ const label=people&&companies?'Search people and companies':people?'Search people':'Find a company',empty=results&&!results.people.length&&!results.companies.length
  return <div className="global-search" ref={box} onKeyDown={e=>{if(e.key==='Escape'&&(results||busy)){e.stopPropagation();run.current++;setResults(null);setBusy(false);input.current?.focus()}}}>
   <form role="search" onSubmit={e=>void search(e)}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.500 4.500"/></svg><input ref={input} type="search" enterKeyHint="search" maxLength={80} aria-label={label} placeholder={label} value={text} onChange={e=>setText(e.target.value)}/></form>
   {(busy||results)&&<div className="global-results">{busy?<p role="status">Searching…</p>:results&&<>
    {results.error&&<p role="alert">{results.error}</p>}
-   {results.people.length>0&&<section aria-label="Matching users"><h2>Users</h2>{results.people.map(m=><Link key={m.id} to={'/people?person='+m.id}><strong>{m.name}</strong><span>{m.detail}</span></Link>)}</section>}
+   {results.people.length>0&&<section aria-label="Matching people"><h2>People</h2>{results.people.map(m=><Link key={m.id} to={'/people?person='+m.id}><strong>{m.name}</strong><span>{m.detail}</span></Link>)}</section>}
    {results.companies.length>0&&<section aria-label="Matching companies"><h2>Companies</h2>{results.companies.map(m=><Link key={m.id} to={'/companies?company='+m.id}><strong>{m.name}</strong><span>{m.detail}</span></Link>)}</section>}
    {empty&&!results.error&&<p role="status">Nothing matches that search.</p>}
   </>}</div>}
