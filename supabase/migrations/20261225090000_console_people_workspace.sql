@@ -70,7 +70,7 @@ begin
   ) order by ordinal) from page_rows where ordinal>p_page*25 and ordinal<=p_page*25+25),'[]'::jsonb),
   'matching',(select count(*) from matching_people),
   'total_people',(select count(*) from public.profiles),
-  'total_companies',(select count(distinct company_id) from public.profiles where company_id is not null),
+  'total_companies',(select count(*) from public.companies),
   'roles',coalesce((select jsonb_agg(jsonb_build_object('role',role,'count',count) order by role) from (select p.role,count(*)::integer count from public.profiles p group by p.role) role_counts),'[]'::jsonb),
   'activity',(select jsonb_build_object(
    'all',count(*),
