@@ -32,7 +32,6 @@ import {MoneyReport,ForecastReport,FinanceSettings} from './FinanceReports'
 import {ReportingSettings} from './ReportingSettings'
 import './reporting.css'
 import './workspace-navigation.css'
-import './blue-glass.css'
 
 function Icon({kind}:{kind:string}){const paths:Record<string,string>={home:'M3 10 12 3l9 7v11H3zM9 21v-7h6v7',building:'M5 21V3h14v18M9 7h1m4 0h1M9 11h1m4 0h1M9 15h1m4 0h1',people:'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M2 21v-2a7 7 0 0 1 14 0v2M17 5a3 3 0 0 1 0 6M19 15a5 5 0 0 1 3 5',support:'M4 14v-3a8 8 0 0 1 16 0v3M4 12H2v7h4v-7H4m16 0h2v7h-4v-7h2m0 7v2h-6',billing:'M3 5h18v14H3zM3 10h18M6 15h4',messages:'M3 4h18v13H8l-5 4zM7 8h10M7 12h7',capture:'M6 3h9l4 4v14H5V3h1M14 3v5h5M8 12h8M8 16h5',system:'M3 12h4l3-7 4 14 3-7h4M3 3h18v18H3z',health:'M3 12h4l3-7 4 14 3-7h4',money:'M3 3v18h18M7 15l4-5 4 3 5-8',forecast:'M3 3v18h18M7 16l4-4 4 2 5-8',ai:'M9 3h6v3h3v12h-3v3H9v-3H6V6h3zM10 10h4v4h-4z',settings:'M4 6h16M8 3v6M4 12h16M16 9v6M4 18h16M10 15v6',activity:'M4 3h16v18H4zM8 8h8M8 12h8M8 16h5'};return <svg viewBox="0 0 24 24" aria-hidden="true"><path d={paths[kind]||paths.home}/></svg>}
 function Login({refresh}:{refresh:()=>Promise<void>}){
