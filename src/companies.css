@@ -1,7 +1,5 @@
 .company-workspace-sections{display:grid;gap:20px}.company-message-link{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 16px;border:1px solid #2563d9;border-radius:8px;background:#2563d9;color:#fff;text-decoration:none;width:fit-content;font-weight:600}.company-ticket-list{display:grid;gap:0}.company-ticket-list a{display:grid;gap:6px;padding:16px 0;border-bottom:1px solid #e2e8f0;min-height:44px;text-decoration:none;color:#174b9a}.company-ticket-list a:last-child{border:0}.company-ticket-list span,.company-ticket-list time{font-size:12px;color:var(--ink-soft)}.company-workspace-sections a:focus-visible{outline:2px solid #2563d9;outline-offset:3px}@media(max-width:600px){.company-message-link{width:100%}}
 
-.message-company-context{display:grid;gap:8px;padding:12px 16px;background:#eef4fc;border:1px solid #dce7f7;border-radius:8px}.message-company-context span{font-size:12px;color:var(--ink-soft)}
-
 .company-state{display:inline-block;width:fit-content;padding:3px 9px;border-radius:6px;background:#e6edf6;color:#33485f;font-size:13px;line-height:18px;font-weight:600}
 .company-state.is-paying{background:#dff3e8;color:#115a39}.company-state.is-trial{background:#dbe7f9;color:#174a94}.company-state.is-attention{background:#fde9e3;color:#8f240e}
 .users-cards .company-state{grid-column:1/-1}
@@ -19,5 +17,6 @@
   .users-table:is(.company-rows,.billing-rows) td:is([data-label=Seats],[data-label=Amount]){grid-column:1;margin-left:48px}
   .users-table.company-rows td[data-label=Seats]::after{content:' seats';color:inherit}.users-table.company-rows .seats{display:inline}.users-table.company-rows .seats i{display:none}
   .users-table.company-rows td[data-label=Tickets]{grid-column:1/-1;margin-left:48px}.users-table.company-rows td[data-label=Tickets]:not(:has(strong)){display:none}
+  .users-table.billing-rows td[data-label=Status]{grid-row:1}
   .users-table .company-state{font-size:12px}
 }

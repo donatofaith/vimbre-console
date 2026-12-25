@@ -214,12 +214,12 @@ export function MarketingSeo({ role }: { role: string }) {
   if (role !== "owner") return <h1>You do not have access</h1>;
   return (
     <section className="marketing">
-      <div className="marketing-heading">
+      <div className="page-heading">
         <div>
-          <p className="eyebrow">Website</p>
           <h1 id="page-title" tabIndex={-1}>
             Marketing and SEO
           </h1>
+          <p>Tracking, search results and redirects for vimbre.com</p>
         </div>
 
       </div>
@@ -268,7 +268,6 @@ export function MarketingSeo({ role }: { role: string }) {
               <button
                 key={t}
                 aria-pressed={tab === t}
-                className="secondary"
                 onClick={() => {
                   setTab(t);
                   setSnippet(null);
@@ -279,11 +278,7 @@ export function MarketingSeo({ role }: { role: string }) {
             ))}
           </nav>
           {pageScoped && (
-            <section className="card marketing-page-picker" aria-label="Public page selection">
-              <div className="marketing-page-picker-intro">
-                <h2>Page selection</h2>
-                <p className="muted">Choose a page once to manage its settings and verify the same page on the live website.</p>
-              </div>
+            <section className="marketing-page-picker" aria-label="Public page selection">
               <div className="marketing-page-picker-fields">
                 <label htmlFor="marketing-page-select">Page
                   <select id="marketing-page-select" value={pageChoice} onChange={e=>choosePage(e.target.value)}>
@@ -296,7 +291,7 @@ export function MarketingSeo({ role }: { role: string }) {
                 </label>}
               </div>
               {pageChoice==="custom"&&!isPublicPagePath(path)&&<p className="marketing-page-warning" role="status">Enter a public path starting with / (without query parameters).</p>}
-              <p className="marketing-page-current">Selected path: <strong>{path||"None"}</strong></p>
+
             </section>
           )}
           {tab === "Tracking" && (
@@ -321,9 +316,9 @@ export function MarketingSeo({ role }: { role: string }) {
                   <div>
                     <h3>{s.name}</h3>
                     <p>
-                      {s.enabled ? "Enabled" : "Disabled"} · {s.category} ·{" "}
+                      {s.enabled ? "On" : "Off"}, {s.category},{" "}
                       {s.scope === "all"
-                        ? "All public pages"
+                        ? "all public pages"
                         : s.paths.join(", ")}
                     </p>
                   </div>
@@ -863,16 +858,16 @@ export function MarketingSeo({ role }: { role: string }) {
                   <div>
                     <strong>
                       Revision {r.revision}
-                      {i === 0 ? " · Live" : ""}
+                      {i === 0 ? ", live now" : ""}
                     </strong>
                     <p>
-                      {r.actor} · {r.section ? `${r.section} · ` : ""}
+                      {r.actor}, {r.section ? `${r.section}, ` : ""}
                       {r.action === "kill"
                         ? "Disabled snippet"
                         : r.action === "rollback"
                           ? "Restored version"
                           : "Published"}{" "}
-                      · {new Date(r.created_at).toLocaleString()}
+                      on {new Date(r.created_at).toLocaleString("en-GB",{dateStyle:"medium",timeStyle:"short"})}
                     </p>
                   </div>
                   <button

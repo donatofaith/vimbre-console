@@ -8,6 +8,7 @@ import {date} from './permissions'
 import {initials} from './people-utils'
 import {billingLabel,followUps,money,monthlyTotals,outstandingTotals,tone,type Invoice,type Subscription} from './billing-records'
 import {SidePanel,useReturnToList} from './SidePanel'
+import {useVisibleTab} from './useVisibleTab'
 import './stage-one.css'
 import './today.css'
 import './companies.css'
@@ -26,6 +27,7 @@ const nextDate=(s:Subscription)=>s.status==='trialing'?s.trial_end:s.current_per
 export function BillingPage({role}:{role:string}){
  const [params,setParams]=useSearchParams(),asked=params.get('tab')??'',view=tabs.some(([key])=>key===asked)?asked:'overview'
  const financeTab=financeTabs.find(tab=>tab===params.get('finance'))??'overview'
+ const tabRow=useVisibleTab<HTMLElement>(view)
  const [records,setRecords]=useState<{subscriptions:Subscription[];invoices:Invoice[]}|null>(null),[error,setError]=useState(''),[busy,setBusy]=useState(true),[refresh,setRefresh]=useState(0)
  const [search,setSearch]=useState(''),[status,setStatus]=useState('all'),[sort,setSort]=useState<Sort|null>(null),[chosen,setChosen]=useState('')
  /* Support and customer success receive subscriptions without prices, and no invoices. */
@@ -81,8 +83,8 @@ export function BillingPage({role}:{role:string}){
   </div>
  }
  return <section className="stage-page billing-page">
-  <div className="page-heading"><div><h1 id="page-title" tabIndex={-1}>Billing</h1></div><button className="secondary" disabled={busy} onClick={()=>setRefresh(n=>n+1)}>{busy?'Refreshing…':'Refresh'}</button></div>
-  <nav className="billing-nav" aria-label="Billing sections">{tabs.filter(([key])=>key!=='invoices'||seesMoney).map(([key,label])=><button key={key} aria-current={view===key?'page':undefined} onClick={()=>show(key)}>{label}</button>)}</nav>
+  <div className="page-heading"><div><h1 id="page-title" tabIndex={-1}>Billing</h1></div>{view!=='accounting'&&view!=='company-finances'&&<button className="secondary" disabled={busy} onClick={()=>setRefresh(n=>n+1)}>{busy?'Refreshing…':'Refresh'}</button>}</div>
+  <nav ref={tabRow} className="billing-nav" aria-label="Billing sections">{tabs.filter(([key])=>key!=='invoices'||seesMoney).map(([key,label])=><button key={key} aria-current={view===key?'page':undefined} onClick={()=>show(key)}>{label}</button>)}</nav>
   {view==='accounting'?<GeneralLedger role={role}/>:view==='company-finances'?<FinanceWorkspace role={role} initialTab={financeTab}/>
   :error?<div className="panel users-message is-plain"><h2 role="alert">{error}</h2><button className="secondary" disabled={busy} onClick={()=>setRefresh(n=>n+1)}>Retry</button></div>
   :view==='overview'?Overview():Records()}

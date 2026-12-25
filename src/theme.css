@@ -66,14 +66,13 @@ body{background:var(--deep)}
 td>.status{justify-self:start}
 
 /* Panels */
-.panel,.card,.billing-kpis article,.statements-kpis article,.finance-expense-item,.finance-navigation-card,.finance-status-strip>div,.finance-summary-bar,.health-company-card,.support-desk{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius-panel);box-shadow:none}
+.panel,.card,.billing-kpis article,.statements-kpis article,.health-company-card,.support-desk{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius-panel);box-shadow:none}
 .card{padding:22px}
 .card.table-wrap,.company-table.card{padding:0;overflow:hidden}
 .table-wrap th{background:var(--page);color:#33485f;font-size:13px;font-weight:500;padding-block:10px}
 .table-wrap td{padding-block:13px}
 .table-wrap :is(th,td):first-child{padding-left:20px}
-.finance-navigation-card:hover{background:var(--page)}
-.today-recent li,.preview,.message-preview-card,.support-ticket-details,.support-message-stream{background:var(--page)}
+.today-recent li,.preview,.support-ticket-details,.support-message-stream{background:var(--page)}
 .support-request.is-current{background:var(--selected)}
 
 /* Controls */
@@ -84,9 +83,13 @@ button.primary:hover:not(:disabled),.company-message-link:hover,.button-link:hov
 .secondary{background:#fff;border-color:var(--control-edge);font-weight:500}
 .secondary:hover:not(:disabled){background:var(--page)}
 .body :is(input,select,textarea):not([type=checkbox],[type=radio]),.auth input{background-color:#fff;border:1px solid var(--control-edge);border-radius:var(--radius-control)}
-.finance-report-tabs,.finance-tabs,.billing-nav,.message-tabs,.marketing-tabs,.gl-tabs,.statements-tabs,.ai-tabs{gap:4px 22px;padding:0;border-bottom:1px solid var(--border);border-radius:0;background:transparent}
-:is(.finance-report-tabs,.finance-tabs,.billing-nav,.message-tabs,.marketing-tabs,.gl-tabs,.statements-tabs,.ai-tabs)>button{flex:none;width:auto;min-height:44px;padding:0 2px;border:0;border-radius:0;background:transparent;color:var(--ink-soft);font-weight:500;font-size:14px;box-shadow:none}
-:is(.finance-report-tabs,.finance-tabs,.billing-nav,.message-tabs,.marketing-tabs,.gl-tabs,.statements-tabs,.ai-tabs)>button:is(.active,[aria-pressed=true],[aria-current=page]){color:var(--navy);font-weight:600;background:transparent;box-shadow:inset 0 -2px var(--brand)}
+.finance-report-tabs,.billing-nav,.message-tabs,.marketing-tabs,.career-tabs,.ai-tabs{gap:4px 22px;padding:0;border-bottom:1px solid var(--border);border-radius:0;background:transparent}
+:is(.finance-report-tabs,.billing-nav,.message-tabs,.marketing-tabs,.career-tabs,.ai-tabs)>button{flex:none;width:auto;min-height:44px;padding:0 2px;border:0;border-radius:0;background:transparent;color:var(--ink-soft);font-weight:500;font-size:14px;box-shadow:none}
+:is(.finance-report-tabs,.billing-nav,.message-tabs,.marketing-tabs,.career-tabs,.ai-tabs)>button:is(.active,[aria-pressed=true],[aria-current=page]){color:var(--navy);font-weight:600;background:transparent;box-shadow:inset 0 -2px var(--brand)}
+.sub-tabs,.statements-tabs{display:flex;gap:2px;width:fit-content;max-width:100%;overflow-x:auto;scrollbar-width:none;padding:3px;border-radius:10px;background:#e0e9f4;box-sizing:border-box}
+:is(.sub-tabs,.statements-tabs)>button{flex:none;min-height:38px;padding:0 14px;border-radius:8px;background:transparent;color:#33485f;font-weight:500;white-space:nowrap}
+:is(.sub-tabs,.statements-tabs)>button:is([aria-pressed=true],[aria-current=page]){background:#fff;color:var(--navy);font-weight:600;box-shadow:0 1px 3px rgb(16 42 67 / 18%)}
+:is(.sub-tabs,.statements-tabs)>button:focus-visible{outline-offset:-3px}
 .status-open,.status-active,.status-sent{background:#dff3e8;color:#115a39}
 
 /* Sign in */
@@ -119,6 +122,7 @@ body:has(.shared-investor){background:var(--page)}
 }
 @media(max-width:900px){.body:has(.support-desk.has-conversation) .phone-bar{display:none}}
 @media(max-width:640px){
+  :is(.sub-tabs,.statements-tabs)>button{min-height:44px}
   .body>main{padding:20px 16px 24px}
   .page-heading{flex-direction:row;flex-wrap:wrap;align-items:center;gap:10px 12px;margin-bottom:16px}
   .page-heading>:first-child:not(:only-child){flex:1 1 150px;min-width:0}
