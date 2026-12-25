@@ -1,20 +1,16 @@
 import {expect,test} from 'vitest'
-import {activityCounts,initials,roleCounts,visiblePeople,type Person} from './people-utils'
+import {activityOf,initials,nextSort,orderRoles,plural} from './people-utils'
 import {ago} from './relative-time'
 const now=Date.parse('2026-12-25T12:00:00Z')
-const person=(full_name:string,role:string,company:string,last_sign_in_at:string|null):Person=>({id:full_name,full_name,email:'a@example.invalid',company,role,last_sign_in_at})
-const people=[person('Bola','manager','Kite','2026-12-24T00:00:00Z'),person('Ada','employee','Northgate','2026-11-01T00:00:00Z'),person('Chi','employee','Kite',null)]
-test('counts cover only the supplied people',()=>{
- expect(activityCounts(people,now)).toEqual({all:3,active:1,quiet:1,never:1})
- expect(roleCounts(people)).toEqual([{role:'employee',count:2},{role:'manager',count:1}])
+const seen=(last_sign_in_at:string|null)=>activityOf({id:'1',full_name:'Ada',email:'a@example.invalid',company:'Kite',role:'manager',last_sign_in_at},now)
+test('activity follows the 14 day rule',()=>{expect([seen('2026-12-11T12:00:00Z'),seen('2026-12-11T11:59:59Z'),seen(null)]).toEqual(['active','quiet','never'])})
+test('roles keep one order and unknown roles go last',()=>{expect(orderRoles([{role:'other',count:1},{role:'hr_admin',count:2},{role:'employee',count:3}]).map(r=>r.role)).toEqual(['employee','hr_admin','other'])})
+test('sorting starts with the most useful direction and then flips',()=>{
+ expect(nextSort({key:'role',down:false},'last_sign_in_at')).toEqual({key:'last_sign_in_at',down:true})
+ expect(nextSort({key:'last_sign_in_at',down:true},'last_sign_in_at').down).toBe(false)
+ expect(nextSort({key:'role',down:true},'full_name').down).toBe(false)
 })
-test('filters and sorting combine without changing the source list',()=>{
- const base={activity:'all' as const,role:'',company:'',sort:null}
- expect(visiblePeople(people,{...base,company:'Kite',role:'employee'},now).map(p=>p.id)).toEqual(['Chi'])
- expect(visiblePeople(people,{...base,sort:{key:'full_name',down:false}},now).map(p=>p.id)).toEqual(['Ada','Bola','Chi'])
- expect(visiblePeople(people,{...base,sort:{key:'last_sign_in_at',down:true}},now).map(p=>p.id)).toEqual(['Bola','Ada','Chi'])
- expect(people.map(p=>p.id)).toEqual(['Bola','Ada','Chi'])
-})
+test('counts read naturally',()=>{expect([plural(1,'person','people'),plural(1248,'person','people')]).toEqual(['1 person','1,248 people'])})
 test('initials handle single, long and empty names',()=>{expect([initials('Ada'),initials('ada mary obi'),initials('  ')]).toEqual(['A','AM','?'])})
 test('relative times read naturally',()=>{
  expect(ago('2026-12-25T11:59:40Z',now)).toBe('Just now')

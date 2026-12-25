@@ -1,16 +1,21 @@
 export type Flag={kind:string;name:string;detail:string;company_id?:string}
-export type Ticket={id:string;ticket_number:number;subject:string;company_name:string;status:string;created_at:string}
-export type Task={key:string;kind:string;label:string;tone:'bad'|'warn'|'info';name:string;detail:string;when:string|null;to:string;page:string;action:string}
+export type Ticket={id:string;ticket_number:number;subject:string;company_name:string;status:string;created_at:string;updated_at?:string;archived_at?:string|null;spam_at?:string|null}
+export type Task={key:string;kind:string;label:string;tone:'bad'|'warn'|'info';name:string;detail:string;when:string|null;to:string;page:string;action:string;ticket?:Ticket}
 const kinds:Record<string,{label:string;tone:Task['tone'];order:number}>={
  payment:{label:'Payment overdue',tone:'bad',order:0},ai_errors:{label:'AI failing',tone:'bad',order:1},
  ticket:{label:'Ticket waiting',tone:'warn',order:2},trial:{label:'Trial ending',tone:'warn',order:3},ai_cost:{label:'AI spending',tone:'warn',order:4},
  quiet:{label:'Gone quiet',tone:'info',order:5},seats:{label:'Seats nearly full',tone:'info',order:6},
 }
+/* Archived and spam tickets stay hidden until the customer writes again. */
+export function ticketWaiting(t:Ticket){
+ if(t.status!=='new'&&t.status!=='open'||t.spam_at)return false
+ return !t.archived_at||Date.parse(t.updated_at??'')>Date.parse(t.archived_at)
+}
 /* One list from the reporting rules plus tickets that still need a reply, most urgent first. */
 export function needsAttention(flags:Flag[],tickets:Ticket[]):Task[]{
- const waiting=tickets.filter(t=>t.status==='new'||t.status==='open').sort((a,b)=>a.created_at.localeCompare(b.created_at))
- const listed=new Set(waiting.map(t=>'Ticket #'+t.ticket_number))
- const tasks=waiting.map<Task>(t=>({key:'t'+t.id,kind:'ticket',label:kinds.ticket.label,tone:kinds.ticket.tone,name:t.company_name,detail:t.subject,when:t.created_at,to:'/support?ticket='+t.id,page:'support',action:'Reply'}))
+ const waiting=tickets.filter(ticketWaiting).sort((a,b)=>a.created_at.localeCompare(b.created_at))
+ const listed=new Set(tickets.map(t=>'Ticket #'+t.ticket_number))
+ const tasks=waiting.map<Task>(t=>({key:'t'+t.id,kind:'ticket',label:kinds.ticket.label,tone:kinds.ticket.tone,name:t.company_name,detail:t.subject,when:t.created_at,to:'/support?ticket='+t.id,page:'support',action:'Reply',ticket:t}))
  flags.forEach((f,i)=>{
   if(f.kind==='ticket'&&listed.has(f.name))return
   const kind=kinds[f.kind]??{label:'Check',tone:'info' as const}

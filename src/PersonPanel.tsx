@@ -12,6 +12,7 @@ export function PersonPanel({id,role,canOpenCompany,onClose}:{id:string;role:str
  const [person,setPerson]=useState<Details|null>(null),[company,setCompany]=useState<Company|null>(null),[error,setError]=useState(''),[notice,setNotice]=useState(''),[busy,setBusy]=useState(false),[retry,setRetry]=useState(0)
  const heading=useRef<HTMLHeadingElement>(null)
  useEffect(()=>{heading.current?.focus({preventScroll:true})},[id])
+ useEffect(()=>{const key=(e:KeyboardEvent)=>{if(e.key==='Escape'&&!e.defaultPrevented)onClose()};document.addEventListener('keydown',key);return()=>document.removeEventListener('keydown',key)},[onClose])
  useEffect(()=>{
   let live=true;setPerson(null);setCompany(null);setError('');setNotice('')
   void (async()=>{
@@ -32,7 +33,7 @@ export function PersonPanel({id,role,canOpenCompany,onClose}:{id:string;role:str
   setBusy(true);setError('');setNotice('')
   try{await staffAction({action:'reset_password',id:person.id});setNotice('Email accepted for delivery.')}catch(e){setError(e instanceof Error?e.message:'The email could not be sent.')}finally{setBusy(false)}
  }
- return <aside className="person-panel" aria-labelledby="person-title" onKeyDown={e=>{if(e.key==='Escape')onClose()}}>
+ return <aside className="person-panel" aria-labelledby="person-title">
   <div className="person-panel-head"><span className="person-avatar" aria-hidden="true">{person?initials(person.full_name):''}</span><div><h2 id="person-title" tabIndex={-1} ref={heading}>{person?.full_name??'User details'}</h2>{person&&<p>{person.email}</p>}</div><button className="panel-close" aria-label="Close details" onClick={onClose}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
   {error&&<p className="error" role="alert">{error}</p>}{error&&!person&&<button className="secondary" onClick={()=>setRetry(n=>n+1)}>Retry</button>}{notice&&<p className="staff-notice" role="status">{notice}</p>}
   {!person?!error&&<p role="status">Loading details…</p>:<>

@@ -9,7 +9,7 @@
 .today-page .panel>.error{margin:0 20px 16px}
 
 .attention ul{list-style:none;margin:0;padding:0}
-.attention li{display:grid;grid-template-columns:150px minmax(120px,1fr) minmax(0,1.700fr) 110px 120px;align-items:center;gap:16px;min-height:48px;padding:2px 20px;border-top:1px solid var(--rule)}
+.attention li{display:grid;grid-template-columns:150px minmax(120px,1fr) minmax(0,1.700fr) 110px auto;align-items:center;gap:16px;min-height:48px;padding:2px 20px;border-top:1px solid var(--rule)}
 .attention li:hover{background:#f8fbff}
 .attention strong{font-weight:600;overflow-wrap:anywhere}
 .task-kind{display:flex;align-items:center;gap:8px;font-weight:600}
@@ -18,7 +18,11 @@
 .task-kind.is-warn{color:var(--warn)}
 .task-kind.is-info{color:var(--blue)}.task-kind.is-info::before{border:2px solid;background:none}
 .task-detail{color:#33485f;overflow-wrap:anywhere}.task-when{color:var(--ink-soft)}
-.attention li>a{display:flex;align-items:center;justify-content:flex-end;min-height:44px;font-weight:600;text-decoration:none;white-space:nowrap}
+.task-actions{display:flex;align-items:center;justify-content:flex-end;gap:16px;min-width:120px;white-space:nowrap}
+.task-actions a{display:flex;align-items:center;min-height:44px;font-weight:600;text-decoration:none}
+.task-actions button{min-height:44px;padding:0;border-radius:4px;background:transparent;color:var(--ink-soft);font-weight:500}.task-actions button:hover{color:var(--navy);text-decoration:underline;text-underline-offset:4px}
+.panel-notice{display:flex;flex-wrap:wrap;align-items:center;gap:0 14px;margin:0;padding:2px 20px;border-top:1px solid var(--rule);background:#edf8f1;color:#115a39}
+.panel-notice button{padding:0;background:transparent;color:var(--blue);font-weight:600}
 .panel-more{width:100%;border-top:1px solid var(--rule);border-radius:0;background:transparent;color:var(--blue);font-weight:600}
 .panel-more:hover{background:var(--page)}
 
@@ -44,13 +48,13 @@
 .recent a{display:inline-flex;align-items:center;min-height:44px;font-weight:600;color:var(--navy);text-decoration:none}.recent a:hover{text-decoration:underline;text-underline-offset:4px}
 .recent time{flex:none;color:var(--ink-soft)}
 
-@media(max-width:1180px){.attention li{grid-template-columns:140px minmax(110px,1fr) minmax(0,1.400fr) 116px}.attention li .task-when{display:none}}
+@media(max-width:1180px){.attention li{grid-template-columns:140px minmax(110px,1fr) minmax(0,1.400fr) auto}.attention li .task-when{display:none}}
 @media(max-width:760px){
   .panel-head{padding:12px 14px}.panel-body{padding:0 14px 14px}.panel-note{padding:0 14px 14px}.recent{padding:0 14px 6px}
   .attention li{grid-template-columns:minmax(0,1fr) auto;gap:1px 12px;padding:11px 14px}
   .attention li>*{grid-column:1}
   .task-kind{font-size:13px}
-  .attention li>a{grid-column:2;grid-row:1/span 3}
+  .attention li>.task-actions{grid-column:2;grid-row:1/span 3;min-width:0;flex-direction:column-reverse;align-items:flex-end;justify-content:center;gap:0}.panel-notice{padding:8px 14px}
   .task-detail{font-size:14px;color:var(--ink-soft)}
   .panel.key-numbers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
   .key-numbers>div{padding:12px 14px}.key-numbers>div:last-child:nth-child(odd){grid-column:1/-1}
