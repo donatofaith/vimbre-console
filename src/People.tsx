@@ -35,7 +35,7 @@ export function PeoplePage({role,canMessage,canOpenCompany,onExpired}:{role:stri
   if(!id||selected)return
   window.scrollTo(0,scroll.current);list.current?.querySelector<HTMLButtonElement>(`[data-person="${id}"]`)?.focus({preventScroll:true})
  },[selected])
- const now=Date.now(),people=rows.slice(0,25),counts=summary?.activity??activityCounts(people,now),roles=summary?.roles??roleCounts(people),companies=summary?.companies??[...new Map(people.map(p=>[p.company_id??p.company,{id:p.company_id??p.company,name:p.company}])).values()].sort((a,b)=>a.name.localeCompare(b.name))
+ const now=Date.now(),people=rows.slice(0,25),counts=summary?.activity??activityCounts(people,now),roles=summary?.roles??roleCounts(people),companies=summary?.companies??[...people.reduce((map,p)=>map.set(p.company_id??p.company,{id:p.company_id??p.company,name:p.company}),new Map<string,{id:string;name:string}>()).values()].sort((a,b)=>a.name.localeCompare(b.name))
  const shown=legacy?visiblePeople(people,{activity,role:roleFilter,company,sort},now):people,hasNext=summary?(page+1)*25<summary.matching:rows.length>25
  const sortBy=(key:SortKey)=>{setPage(0);setSort(s=>s?.key===key?(s.down===(key==='last_sign_in_at')?{key,down:!s.down}:null):{key,down:key==='last_sign_in_at'})}
  const name=(p:Person)=><button className="person-open" data-person={p.id} aria-current={p.id===selected||undefined} onClick={()=>open(p.id)}>{p.full_name}</button>
