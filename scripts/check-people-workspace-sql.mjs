@@ -44,6 +44,7 @@ r=await rpc({company:co1,activity:'never'});assert(r.ok&&r.data.matching===8&&r.
 r=await rpc({activity:'quiet'});assert(r.ok&&r.data.matching===10,'Quiet activity filter')
 r=await rpc({sort:'full_name',desc:false});assert(r.data.rows[0].full_name==='Person 00','Ascending sort')
 r=await rpc({sort:'full_name',desc:true});assert(r.data.rows[0].full_name==='Person 39','Descending sort')
+for(const sort of ['joined','company','role','last_sign_in_at']){r=await rpc({sort});assert(r.ok&&r.data.rows.length===25,'Allowed sort '+sort)}
 for(const role of ['owner','support','customer_success','engineering']){await db.query('update public.staff_members set role=$1 where user_id=$2',[role,owner]);r=await rpc();assert(r.ok,'Allowed staff role '+role)}
 for(const role of ['finance','growth']){await db.query('update public.staff_members set role=$1 where user_id=$2',[role,owner]);r=await rpc();assert(!r.ok&&r.code==='access_denied','Denied staff role '+role)}
 await db.query("update public.staff_members set role='owner'where user_id=$1",[owner])
