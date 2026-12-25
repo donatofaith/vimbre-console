@@ -1,4 +1,4 @@
-export type Person={id:string;full_name:string;email:string;company:string;role:string;active?:boolean;last_sign_in_at:string|null}
+export type Person={id:string;full_name:string;email:string;company:string;company_id?:string;role:string;active?:boolean;last_sign_in_at:string|null}
 export type Activity='all'|'active'|'quiet'|'never'
 export type SortKey='full_name'|'company'|'role'|'last_sign_in_at'
 export type Sort={key:SortKey;down:boolean}
