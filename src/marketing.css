@@ -133,7 +133,7 @@
 .marketing-live-check .marketing-heading p{margin:6px 0 0}
 .marketing-live-results{border-top:1px solid #d8e3ee;padding-top:12px;display:grid;gap:12px}
 .marketing-live-summary{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;font-size:13px}
-.marketing-live-summary span{color:#526579}
+.marketing-live-summary span{color:var(--ink-soft)}
 .marketing-live-list{display:grid;gap:8px;max-height:420px;overflow:auto}
 .marketing-live-list details{border:1px solid #d8e3ee;border-radius:9px;padding:0;overflow:hidden}
 .marketing-live-list summary{display:flex;gap:8px;align-items:center;padding:11px 14px;cursor:pointer;font-size:13px}
@@ -152,7 +152,7 @@
 .marketing-page-picker-fields{display:flex;align-items:end;gap:12px;flex-wrap:wrap}
 .marketing-page-picker-fields label{display:grid;gap:6px;flex:1 1 170px;min-width:0;font-size:13px;font-weight:600}
 .marketing-page-picker-fields select,.marketing-page-picker-fields input{min-height:44px;border-radius:9px}
-.marketing-page-current{grid-column:1/-1;margin:0;color:#526579;font-size:12px;overflow-wrap:anywhere}
+.marketing-page-current{grid-column:1/-1;margin:0;color:var(--ink-soft);font-size:12px;overflow-wrap:anywhere}
 .marketing-page-current strong{color:#15253b}
 .marketing-page-warning{grid-column:1/-1;margin:0;color:#b45309;font-size:12px}
 @media(max-width:760px){.marketing-page-picker{grid-template-columns:minmax(0,1fr);padding:16px}}
