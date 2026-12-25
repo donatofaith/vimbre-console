@@ -1,50 +1,53 @@
-import type {CSSProperties} from 'react'
-import {useEffect,useState} from 'react'
+import {useCallback,useEffect,useLayoutEffect,useRef,useState} from 'react'
+import {Link,useLocation,useNavigate} from 'react-router-dom'
 import {message,request} from './api'
-import {date} from './permissions'
-import {AccountDetail} from './AccountDetail'
-import {initials,roleCounts,roleLabel,signInSummary,type Person} from './people-utils'
+import {PersonPanel} from './PersonPanel'
+import {activityCounts,activityOf,initials,quietDays,roleCounts,roleLabel,visiblePeople,type Activity,type Person,type Sort,type SortKey} from './people-utils'
+import {ago} from './relative-time'
 import './people.css'
-
 type View='table'|'cards'
 const savedView=():View=>localStorage.getItem('console-people-view')==='cards'?'cards':'table'
+const tabs:[Activity,string][]=[['all','All'],['active','Active'],['quiet','Quiet'],['never','Never signed in']]
+const columns:[SortKey,string][]=[['full_name','Name'],['company','Company'],['role','Role'],['last_sign_in_at','Last sign in']]
+const lastSeen=(p:Person)=>p.last_sign_in_at?ago(p.last_sign_in_at):'Never'
 
-function Avatar({name}:{name:string}){return <span className="person-avatar" aria-hidden="true">{initials(name)}</span>}
-
-function Overview({people}:{people:Person[]}){
- const summary=signInSummary(people,Date.now()),roles=roleCounts(people),companies=new Set(people.map(p=>p.company)).size,largest=Math.max(...roles.map(r=>r.count))
- return <section className="people-overview" aria-label="Summary of the people listed on this page">
-  <article className="people-hero">
-   <h2>People on this page</h2>
-   <strong>{people.length}</strong>
-   <p>From {companies} {companies===1?'company':'companies'}</p>
-   <div className="people-cluster" aria-hidden="true">{people.slice(0,8).map(p=><span key={p.id}>{initials(p.full_name)}</span>)}{people.length>8&&<span className="people-more">+{people.length-8}</span>}</div>
-  </article>
-  <article className="card people-roles">
-   <h2>By role</h2>
-   <ul>{roles.map(r=><li key={r.role} style={{'--bubble':0.62+0.38*Math.sqrt(r.count/largest)} as CSSProperties}><strong>{r.count}</strong><span>{roleLabel(r.role)}</span></li>)}</ul>
-  </article>
-  <div className="people-side">
-   <article className="card"><h2>Signed in, last 7 days</h2><strong>{summary.recent}</strong></article>
-   <article className="card"><h2>Never signed in</h2><strong>{summary.never}</strong></article>
-  </div>
- </section>
-}
-
-export function PeoplePage({role,onExpired}:{role:string;onExpired:()=>void}){
- const [selected,setSelected]=useState(''),[rows,setRows]=useState<Person[]>([]),[error,setError]=useState(''),[busy,setBusy]=useState(true),[search,setSearch]=useState(''),[query,setQuery]=useState(''),[page,setPage]=useState(0),[retry,setRetry]=useState(0),[view,setView]=useState<View>(savedView)
- useEffect(()=>{let live=true;setBusy(true);setError('');setRows([]);void request('people',query,page).then(r=>{if(!live)return;if(r.ok)setRows(Array.isArray(r.data)?r.data as Person[]:[]);else{if(r.code==='session_expired'||r.code==='sign_in')onExpired();setError(message(r.code))}setBusy(false)});return()=>{live=false}},[query,page,retry,onExpired])
+export function PeoplePage({role,canMessage,canOpenCompany,onExpired}:{role:string;canMessage:boolean;canOpenCompany:boolean;onExpired:()=>void}){
+ const [rows,setRows]=useState<Person[]>([]),[error,setError]=useState(''),[busy,setBusy]=useState(true),[search,setSearch]=useState(''),[query,setQuery]=useState(''),[page,setPage]=useState(0),[retry,setRetry]=useState(0),[view,setView]=useState<View>(savedView)
+ const [activity,setActivity]=useState<Activity>('all'),[roleFilter,setRoleFilter]=useState(''),[company,setCompany]=useState(''),[sort,setSort]=useState<Sort|null>(null)
+ const location=useLocation(),navigate=useNavigate(),list=useRef<HTMLDivElement>(null),scroll=useRef(0)
+ const param=new URLSearchParams(location.search).get('person'),selected=param&&/^[\w-]{1,64}$/.test(param)?param:''
+ useEffect(()=>{let live=true;setBusy(true);setError('');setRows([]);setActivity('all');setRoleFilter('');setCompany('');void request('people',query,page).then(r=>{if(!live)return;if(r.ok)setRows(Array.isArray(r.data)?r.data as Person[]:[]);else{if(r.code==='session_expired'||r.code==='sign_in')onExpired();setError(message(r.code))}setBusy(false)});return()=>{live=false}},[query,page,retry,onExpired])
  const choose=(next:View)=>{localStorage.setItem('console-people-view',next);setView(next)}
- if(selected)return <AccountDetail kind="person" id={selected} role={role} onClose={()=>setSelected('')}/>
- const people=rows.slice(0,25)
- return <section className="people-page" aria-labelledby="page-title">
-  <div className="page-heading"><h1 id="page-title" tabIndex={-1}>People</h1><form className="search" onSubmit={e=>{e.preventDefault();setPage(0);setQuery(search.trim())}}><label className="sr-only" htmlFor="search">Search people</label><input id="search" maxLength={80} placeholder="Search people" value={search} onChange={e=>setSearch(e.target.value)}/><button className="secondary">Search</button></form></div>
-  {busy?<p role="status">Loading…</p>:error?<div className="card"><h2>{error}</h2>{error!=='You do not have access'&&error!=='This page is not available.'&&<button className="secondary" onClick={()=>setRetry(n=>n+1)}>Try again</button>}</div>:people.length?<>
-   <Overview people={people}/>
-   <div className="people-toolbar"><h2>{query?'Search results':'All people'}</h2><div className="view-switch" role="group" aria-label="Layout"><button type="button" aria-pressed={view==='table'} onClick={()=>choose('table')}>Table</button><button type="button" aria-pressed={view==='cards'} onClick={()=>choose('cards')}>Cards</button></div></div>
-   {view==='table'?<div className="card table-wrap people-table"><table><thead><tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Company</th><th scope="col">Role</th><th scope="col">Last sign in</th></tr></thead><tbody>{people.map(p=><tr key={p.id}><td data-label="Name"><span className="person-name"><Avatar name={p.full_name}/><button className="account-open" onClick={()=>setSelected(p.id)}>{p.full_name}</button></span></td><td data-label="Email">{p.email}</td><td data-label="Company">{p.company}</td><td data-label="Role"><span className={'role-pill role-'+p.role}>{roleLabel(p.role)}</span></td><td data-label="Last sign in">{p.last_sign_in_at?date(p.last_sign_in_at):'Never'}</td></tr>)}</tbody></table></div>
-   :<ul className="people-cards">{people.map(p=><li className="card" key={p.id}><div className="person-name"><Avatar name={p.full_name}/><div><button className="account-open" onClick={()=>setSelected(p.id)}>{p.full_name}</button><span className="person-email">{p.email}</span></div></div><span className={'role-pill role-'+p.role}>{roleLabel(p.role)}</span><dl><div><dt>Company</dt><dd>{p.company}</dd></div><div><dt>Last sign in</dt><dd>{p.last_sign_in_at?date(p.last_sign_in_at):'Never'}</dd></div></dl></li>)}</ul>}
-   <nav className="pagination" aria-label="Results"><button className="secondary" disabled={page===0} onClick={()=>setPage(n=>n-1)}>Previous</button><span>Page {page+1}</span><button className="secondary" disabled={rows.length<=25} onClick={()=>setPage(n=>n+1)}>Next</button></nav>
-  </>:<div className="card"><h2>{query?'No results found':'No people yet'}</h2>{query&&<button className="secondary" onClick={()=>{setSearch('');setQuery('');setPage(0)}}>Clear search</button>}</div>}
- </section>
+ const open=(id:string)=>{if(!selected)scroll.current=window.scrollY;navigate('/people?person='+encodeURIComponent(id),{replace:Boolean(selected)})}
+ const close=useCallback(()=>navigate('/people',{replace:true}),[navigate]),previous=useRef(selected)
+ useLayoutEffect(()=>{
+  const id=previous.current;previous.current=selected
+  if(!id||selected)return
+  window.scrollTo(0,scroll.current);list.current?.querySelector<HTMLButtonElement>(`[data-person="${id}"]`)?.focus({preventScroll:true})
+ },[selected])
+ const now=Date.now(),people=rows.slice(0,25),counts=activityCounts(people,now),roles=roleCounts(people),companies=[...new Set(people.map(p=>p.company).filter(Boolean))].sort((a,b)=>a.localeCompare(b))
+ const shown=visiblePeople(people,{activity,role:roleFilter,company,sort},now),paged=page>0||rows.length>25
+ const sortBy=(key:SortKey)=>setSort(s=>s?.key===key?(s.down===(key==='last_sign_in_at')?{key,down:!s.down}:null):{key,down:key==='last_sign_in_at'})
+ const name=(p:Person)=><button className="person-open" data-person={p.id} aria-current={p.id===selected||undefined} onClick={()=>open(p.id)}>{p.full_name}</button>
+ const pill=(p:Person)=>{const state=activityOf(p,now);return p.active===false?<span className="person-state is-off">Inactive</span>:<span className={'person-state is-'+state}>{state==='active'?'Active':state==='quiet'?'Quiet':'Never signed in'}</span>}
+ return <div className={'users-layout'+(selected?' has-person':'')}>
+  <section className="users-main" aria-labelledby="page-title">
+   <div className="page-heading"><div><h1 id="page-title" tabIndex={-1}>Users</h1><p>People using Vimbre at every company.</p></div>{canMessage&&<Link className="button-link" to="/messages">Message users</Link>}</div>
+   {!busy&&!error&&people.length>0&&<div className="role-split"><div className="role-bar" aria-hidden="true">{roles.map(r=><span key={r.role} className={'is-'+r.role} style={{flexGrow:r.count}}/>)}</div><ul aria-label={paged?'Roles on this page':'Roles'}>{roles.map(r=><li key={r.role}><i className={'is-'+r.role} aria-hidden="true"/><strong>{r.count}</strong> {roleLabel(r.role)}{r.count===1?'':'s'}</li>)}{paged&&<li className="role-scope">On this page</li>}</ul></div>}
+   <div className="users-list" ref={list}>
+    <div className="users-tabs" role="group" aria-label="Show users by activity">{tabs.map(([id,label])=><button key={id} aria-pressed={activity===id} title={id==='active'?`Signed in within ${quietDays} days`:id==='quiet'?`No sign in for ${quietDays} days`:undefined} onClick={()=>setActivity(id)}>{label}{!busy&&!error&&<span>{counts[id]}</span>}</button>)}</div>
+    <div className="users-tools">
+     <form onSubmit={e=>{e.preventDefault();setPage(0);setQuery(search.trim())}}><label className="sr-only" htmlFor="search">Search by name or email</label><input id="search" type="search" maxLength={80} placeholder="Name or email" value={search} onChange={e=>setSearch(e.target.value)}/><button className="secondary">Search</button></form>
+     <label className="sr-only" htmlFor="role-filter">Filter by role</label><select id="role-filter" value={roleFilter} onChange={e=>setRoleFilter(e.target.value)}><option value="">All roles</option>{roles.map(r=><option key={r.role} value={r.role}>{roleLabel(r.role)}</option>)}</select>
+     <label className="sr-only" htmlFor="company-filter">Filter by company</label><select id="company-filter" value={company} onChange={e=>setCompany(e.target.value)}><option value="">All companies</option>{companies.map(c=><option key={c}>{c}</option>)}</select>
+     <div className="view-switch" role="group" aria-label="Layout"><button type="button" aria-pressed={view==='table'} onClick={()=>choose('table')}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>Table</button><button type="button" aria-pressed={view==='cards'} onClick={()=>choose('cards')}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Cards</button></div>
+    </div>
+    {busy?<p className="users-message" role="status">Loading users…</p>:error?<div className="users-message"><h2>{error}</h2>{error!=='You do not have access'&&error!=='This page is not available.'&&<button className="secondary" onClick={()=>setRetry(n=>n+1)}>Try again</button>}</div>:!people.length?<div className="users-message"><h2>{query?'No results found':page?'No more users':'No users yet'}</h2>{query&&<button className="secondary" onClick={()=>{setSearch('');setQuery('');setPage(0)}}>Clear search</button>}</div>:!shown.length?<div className="users-message"><h2>No one here matches these filters</h2><button className="secondary" onClick={()=>{setActivity('all');setRoleFilter('');setCompany('')}}>Clear filters</button></div>
+    :view==='table'?<table className="users-table"><thead><tr>{columns.map(([key,label])=><th key={key} scope="col" aria-sort={sort?.key===key?(sort.down?'descending':'ascending'):undefined}><button onClick={()=>sortBy(key)}>{label}<span aria-hidden="true">{sort?.key===key?(sort.down?'↓':'↑'):''}</span></button></th>)}</tr></thead><tbody>{shown.map(p=><tr key={p.id} className={p.id===selected?'is-selected':undefined} onClick={e=>{if(!(e.target as HTMLElement).closest('button'))open(p.id)}}><td data-label="Name"><span className="person-name"><span className="person-avatar" aria-hidden="true">{initials(p.full_name)}</span><span>{name(p)}<span className="person-email">{p.email}</span></span></span></td><td data-label="Company">{p.company}</td><td data-label="Role">{roleLabel(p.role)}</td><td data-label="Last sign in">{lastSeen(p)}</td></tr>)}</tbody></table>
+    :<ul className="users-cards">{shown.map(p=><li key={p.id} className={p.id===selected?'is-selected':undefined}><span className="person-avatar" aria-hidden="true">{initials(p.full_name)}</span><div className="person-card-name">{name(p)}<span className="person-email">{p.email}</span></div>{pill(p)}<dl><div><dt>Company</dt><dd>{p.company}</dd></div><div><dt>Role</dt><dd>{roleLabel(p.role)}</dd></div><div><dt>Last sign in</dt><dd>{lastSeen(p)}</dd></div></dl></li>)}</ul>}
+    {!busy&&!error&&(people.length>0||page>0)&&<nav className="pagination" aria-label="Results"><span>{people.length?`${page*25+1} to ${page*25+people.length}`:''}{shown.length!==people.length?`, ${shown.length} shown`:''}</span><button className="secondary" disabled={page===0} onClick={()=>setPage(n=>n-1)}>Previous</button><button className="secondary" disabled={rows.length<=25} onClick={()=>setPage(n=>n+1)}>Next</button></nav>}
+   </div>
+  </section>
+  {selected&&<PersonPanel key={selected} id={selected} role={role} canOpenCompany={canOpenCompany} onClose={close}/>}
+ </div>
 }
