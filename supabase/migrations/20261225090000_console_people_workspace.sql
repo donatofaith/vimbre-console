@@ -47,26 +47,28 @@ begin
   select * from people where p_activity='all' or activity=p_activity
  ),
  page_rows as (
-  select * from matching_people
-  order by
-   case when p_sort='joined' and descending then created_at end desc,
-   case when p_sort='joined' and not descending then created_at end asc,
-   case when p_sort='full_name' and descending then coalesce(full_name,'') end desc,
-   case when p_sort='full_name' and not descending then coalesce(full_name,'') end asc,
-   case when p_sort='company' and descending then coalesce(company,'') end desc,
-   case when p_sort='company' and not descending then coalesce(company,'') end asc,
-   case when p_sort='role' and descending then coalesce(role,'') end desc,
-   case when p_sort='role' and not descending then coalesce(role,'') end asc,
-   case when p_sort='last_sign_in_at' and descending then last_sign_in_at end desc nulls last,
-   case when p_sort='last_sign_in_at' and not descending then last_sign_in_at end asc nulls last,
-   id
-  limit 25 offset p_page*25
+  select matching_people.*,
+   row_number() over(order by
+    case when p_sort='joined' and descending then created_at end desc,
+    case when p_sort='joined' and not descending then created_at end asc,
+    case when p_sort='full_name' and descending then coalesce(full_name,'') end desc,
+    case when p_sort='full_name' and not descending then coalesce(full_name,'') end asc,
+    case when p_sort='company' and descending then coalesce(company,'') end desc,
+    case when p_sort='company' and not descending then coalesce(company,'') end asc,
+    case when p_sort='role' and descending then coalesce(role,'') end desc,
+    case when p_sort='role' and not descending then coalesce(role,'') end asc,
+    case when p_sort='last_sign_in_at' and descending then last_sign_in_at end desc nulls last,
+    case when p_sort='last_sign_in_at' and not descending then last_sign_in_at end asc nulls last,
+    id
+   ) ordinal
+  from matching_people
+ )
  )
  select jsonb_build_object(
   'rows',coalesce((select jsonb_agg(jsonb_build_object(
    'id',id,'full_name',full_name,'email',email,'role',role,'company',company,
    'company_id',company_id,'active',active,'last_sign_in_at',last_sign_in_at
-  ) order by ordinal) from (select page_rows.*,row_number() over() ordinal from page_rows) ordered_rows),'[]'::jsonb),
+  ) order by ordinal) from page_rows where ordinal>p_page*25 and ordinal<=p_page*25+25),'[]'::jsonb),
   'matching',(select count(*) from matching_people),
   'total_people',(select count(*) from public.profiles),
   'total_companies',(select count(distinct company_id) from public.profiles where company_id is not null),
