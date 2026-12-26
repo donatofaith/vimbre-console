@@ -173,7 +173,24 @@
 .support-request-meta>span:first-child,.support-request>span:not(.support-request-meta,.status),.support-request time{font-size:13px}
 .support-request>.status{width:fit-content;margin-top:4px;font-size:12px}
 .support-conversation-heading{padding:12px 20px;gap:10px}.support-conversation-heading>div{flex:1}
-.support-conversation-heading p,.support-number{font-size:13px;color:var(--ink-soft)}
+.support-conversation-heading p{font-size:13px;color:var(--ink-soft)}
 .support-bubble-meta time,.support-bubble small,.support-compose-footer small{font-size:12px}
 @media(max-width:900px){.support-queues{gap:22px;padding:0 14px}.support-conversation-heading{padding:8px 12px;gap:8px}.support-conversation-heading>button:last-child{font-size:inherit}}
 @media(max-width:900px){.support-request:last-child{border-bottom:0;border-radius:0 0 11px 11px}}
+
+/* Laptop screens are short: give the height to the conversation. The reply box grows as staff type. */
+@media(min-width:901px){
+  .support-composer textarea{height:auto;min-height:46px;max-height:min(24dvh,180px);field-sizing:content;resize:none}
+}
+@media(min-width:901px) and (max-height:820px){
+  .layout .body>main:has(.support-console){padding:12px 20px 14px}
+  .support-console{gap:8px}
+  .support-console>.page-heading>div{display:flex;align-items:baseline;gap:14px}.support-console h1{font-size:22px;line-height:30px}.support-console>.page-heading p{margin:0}
+  .support-queues button{min-height:42px}
+  .support-list-controls{padding:10px 16px}
+  .support-conversation-heading{padding:8px 16px 8px 20px}.support-conversation-heading h2{margin:0;font-size:16px;line-height:24px;-webkit-line-clamp:1}.support-conversation-heading p{margin:0}
+  .support-message-stream{padding:14px 20px;gap:12px}.support-console .support-bubble{padding:10px 14px}.support-bubble p{margin-top:4px;line-height:1.55}
+  .support-composer{grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;padding:6px 16px 10px}
+  .support-compose-toolbar{grid-column:1/-1}
+  .support-compose-footer{align-self:end}.support-compose-footer small{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+}
