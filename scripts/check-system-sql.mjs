@@ -39,6 +39,7 @@ create table private.capture_queue(state text,created_at timestamptz,error text)
 create table public.email_log(status text,created_at timestamptz,recipient text);
 `)
 await db.exec(fs.readFileSync('supabase/proposals/console_system_status.sql','utf8'))
+await db.exec(fs.readFileSync('supabase/migrations/20261226080000_console_system_status_speed.sql','utf8'))
 const owner=crypto.randomUUID(),factor=crypto.randomUUID(),sid=crypto.randomUUID()
 await db.query("insert into auth.users(id,email,email_confirmed_at,raw_user_meta_data)values($1,'owner@example.invalid',now(),'{\"full_name\":\"Owner\",\"company_name\":\"Fixture\"}')",[owner])
 await db.query("insert into public.staff_members(user_id,full_name,role)values($1,'Owner','owner')",[owner])
