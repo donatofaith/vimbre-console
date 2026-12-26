@@ -27,3 +27,15 @@ Additional hosted rollback checks verify paused send refusal, recipient-private 
 ## Staff and account controls checkpoint
 
 See docs/stage-one-remaining-work.md for current behavior and Stripe setup requirements. Support delivery and scheduled in-app messages were explicitly approved, activated, and subsequently tested successfully by the user. Earlier pause entries above are historical. New database migrations add trusted 48-hour staff invitations, an atomic staff-only Auth registration branch, guarded account detail/private notes/suspension APIs, and a signed Stripe metadata projection. Existing customer signup behavior is preserved outside the trusted invitation branch. Full automated and hosted rollback checks pass. Stripe provider/price mapping and credentials are still external dependencies; do not claim live billing is connected.
+
+25 December 2026: founder approved the calmer Console design. Deep blue frame, solid work area, daily pages first in the menu, grouped Finance, Website and Operations, quick page bar on phones and a user and company search that runs on Enter only. Today merges the reporting alerts with tickets needing a reply. People is now labelled Users, with Table and Cards layouts and a details panel.
+
+## 25 December 2026: Users totals and archiving from Today
+
+`console_people_workspace` is installed on the shared Supabase project with founder approval, as migration `console_people_workspace` (repository file `20261225090000_console_people_workspace.sql`). It is read only, starts with `private.console_request('people', ...)` and returns approved account metadata, totals, filters, sorting and 25 row paging. The Users page depends on it and has no page based fallback. The overview card shows the eight people who signed in most recently and each one opens their details. Its totals always describe everyone, whatever the list is filtered to.
+
+Only a customer can close a support ticket (`private.support_customer_closure_guard`), so Today offers Archive for Owner and Support through the existing `console_support_triage` action, with Undo. Nothing is sent to the customer. Today reads the triage list, hides archived and spam tickets, and shows an archived ticket again if it changes after it was archived.
+
+Companies, Billing and Support follow the People page pattern (branch `feat/console-blue-glass-preview`). The word is "People" everywhere staff read it, never "Users". `SidePanel.tsx` and `ViewSwitch.tsx` are shared by the list pages. Company status counts show only when every company is on one page, because the server returns 25 rows and no totals. Support and customer success receive subscriptions without prices and no invoices, so Billing hides money figures for them. Archive now sits in the Support conversation heading.
+
+Company finances, Accounting, Money, Messages, Pages, Blog, Careers, Analytics and Marketing use the same layout. Main page tabs are underlined; tabs inside a tab use `.sub-tabs`. Entry forms stay closed until staff choose Add. Website lists share `ContentList.tsx` (list, pager, confirm dialog). Missing figures read "Not yet", never a dash or an invented zero.

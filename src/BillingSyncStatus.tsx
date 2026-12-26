@@ -11,7 +11,7 @@ type Diagnostics={
  vimbre_billing_account_count:number;vimbre_accounts_with_subscription_count:number
  provider_reachability_checked:false;provider_webhook_endpoint_checked:false
 }
-function datum(value:number){return Number.isFinite(value)?new Intl.NumberFormat('en-GB').format(value):'—'}
+function datum(value:number){return Number.isFinite(value)?new Intl.NumberFormat('en-GB').format(value):'Not recorded'}
 function checkedAt(value:string|null){return value?new Intl.DateTimeFormat('en-GB',{dateStyle:'medium',timeStyle:'short',timeZone:'Europe/London'}).format(new Date(value)):'No event recorded'}
 export function BillingSyncStatus({role}:{role:string}){
  const permitted=role==='owner'||role==='finance'
@@ -42,7 +42,7 @@ export function BillingSyncStatus({role}:{role:string}){
    <div className="billing-sync-grid">
     <div><span>Vimbre live webhook events</span><strong>{datum(data.vimbre_live_event_count)}</strong><small>Latest: {checkedAt(data.vimbre_last_event_at)}</small></div>
     <div><span>Console live webhook events</span><strong>{datum(data.console_live_event_count)}</strong><small>Latest: {checkedAt(data.console_last_live_event_at)}</small></div>
-    <div><span>Live subscriptions in Console</span><strong>{datum(data.console_live_subscription_count)}</strong><small>{datum(data.console_active_subscription_count)} active · {datum(data.console_trialing_subscription_count)} trialing</small></div>
+    <div><span>Live subscriptions in Console</span><strong>{datum(data.console_live_subscription_count)}</strong><small>{datum(data.console_active_subscription_count)} active, {datum(data.console_trialing_subscription_count)} trialing</small></div>
     <div><span>Invoices in Console</span><strong>{datum(data.console_invoice_count)}</strong><small>{datum(data.console_paid_invoice_count)} marked paid</small></div>
    </div>
    <details className="billing-sync-details"><summary>Additional checks and limitations</summary><dl>
@@ -50,7 +50,7 @@ export function BillingSyncStatus({role}:{role:string}){
     <div><dt>Mappings with a subscription ID</dt><dd>{datum(data.vimbre_accounts_with_subscription_count)}</dd></div>
     <div><dt>Last Console subscription update</dt><dd>{checkedAt(data.console_last_subscription_at)}</dd></div>
     <div><dt>Last Console invoice update</dt><dd>{checkedAt(data.console_last_invoice_at)}</dd></div>
-   </dl><p>These database checks do not contact Stripe or verify webhook endpoint health. An access-code Business entitlement is not a paying subscription, and sandbox payments are excluded from live event totals.</p></details>
+   </dl><p>These database checks do not contact Stripe or verify webhook endpoint health. An access code Business entitlement is not a paying subscription, and sandbox payments are excluded from live event totals.</p></details>
   </>}
  </section>
 }

@@ -1,6 +1,5 @@
 import {useCallback,useEffect,useState} from 'react'
 import {supabase,message} from './api'
-import './recurring-costs.css'
 
 type RecurringCost={id:string;description:string;vendor:string|null;amount_minor:number;currency:string;category:string;next_due_on:string;active:boolean;recorded_renewals:number;source_expense_id:string}
 function fmt(minor:number,currency:string){return new Intl.NumberFormat('en-GB',{style:'currency',currency,maximumFractionDigits:2}).format(minor/100)}
@@ -33,18 +32,16 @@ export function RecurringCosts({onChange}:{onChange:()=>void}){
  }
  const now=new Date().toISOString().slice(0,10)
  return <section className="finance-recurring">
-  <div className="finance-section-heading"><div><h3>Company subscriptions & recurring costs</h3><p>Track the subscriptions Vimbre pays for. Customer subscriptions that pay Vimbre are tracked under Billing → Subscriptions.</p></div></div>
-  <p className="finance-recurring-note">To add a recurring subscription, open Expenses and select <strong>Make monthly</strong> on a paid expense. No automatic charge or paid expense is created. Record each actual renewal when it is paid.</p>
+  <div className="finance-section-heading"><div><h3>What Vimbre pays every month</h3><p>To add one, open a paid expense and choose Make monthly. Nothing is charged automatically.</p></div></div>
   {error&&<p role="alert" className="error">{error}</p>}{notice&&<p role="status" className="finance-notice">{notice}</p>}
-  {loading?<p role="status">Loading recurring costs…</p>:items.length===0?<div className="card"><p>No monthly subscriptions recorded yet. You can turn the existing ChatGPT payment into a monthly schedule from Expenses.</p></div>:
+  {loading&&!items.length?<p role="status">Loading recurring costs…</p>:items.length===0?<div className="panel users-message is-plain"><h3>No monthly costs yet</h3><p>Open a paid expense and choose Make monthly.</p></div>:
   <div className="finance-recurring-list">{items.map(item=><article className="card finance-recurring-card" key={item.id}>
-   <div className="finance-recurring-top"><div><h4>{item.description}</h4><p>{item.vendor||'Provider not recorded'}</p></div><span className={'finance-status '+(item.active?'paid':'unpaid')}>{item.active?'Active schedule':'Paused'}</span></div>
-   <strong className="finance-recurring-amount">{fmt(item.amount_minor,item.currency)} <small>/ month</small></strong>
-   <dl><div><dt>Next payment due</dt><dd>{date(item.next_due_on)} {item.active&&item.next_due_on<now?'· Overdue':''}</dd></div><div><dt>Renewals recorded</dt><dd>{item.recorded_renewals}</dd></div></dl>
-   <p className="muted">This is a tracked expense, not a Stripe customer subscription. No payment is made automatically.</p>
+   <div className="finance-recurring-top"><div><h4>{item.description}</h4><p>{item.vendor||'Provider not recorded'}</p></div><span className={'company-state is-'+(!item.active?'other':item.next_due_on<now?'attention':'paying')}>{!item.active?'Paused':item.next_due_on<now?'Overdue':'Active'}</span></div>
+   <strong className="finance-recurring-amount">{fmt(item.amount_minor,item.currency)} <small>a month</small></strong>
+   <dl><div><dt>Next payment</dt><dd>{date(item.next_due_on)}</dd></div><div><dt>Payments recorded</dt><dd>{item.recorded_renewals}</dd></div></dl>
    <div className="finance-recurring-buttons">
-    {item.active&&<button type="button" className="primary" disabled={busy} onClick={()=>void change('record_payment',item)}>Record paid renewal</button>}
-    <button type="button" className="secondary" disabled={busy} onClick={()=>void change(item.active?'pause':'resume',item)}>{item.active?'Pause schedule':'Resume schedule'}</button>
+    {item.active&&<button type="button" className="primary" disabled={busy} onClick={()=>void change('record_payment',item)}>Record payment</button>}
+    <button type="button" className="secondary" disabled={busy} onClick={()=>void change(item.active?'pause':'resume',item)}>{item.active?'Pause':'Resume'}</button>
    </div>
   </article>)}</div>}
  </section>

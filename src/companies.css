@@ -1,3 +1,22 @@
-.companies-page{display:grid;gap:20px}.companies-page .page-heading{margin-bottom:0}.companies-search{display:flex;gap:10px;flex-wrap:wrap}.companies-search input{min-height:44px;max-width:440px;flex:1;min-width:160px;padding:10px 12px;border:1px solid #c8d2e1;border-radius:8px;font:inherit}.companies-search button{min-height:44px}.company-table.card{padding:0}.company-table table{font-size:13px}.company-table td{vertical-align:middle}.company-table .account-open{min-height:44px;text-align:left}.company-table .status{white-space:normal;line-height:1.5}.company-workspace-sections{display:grid;gap:20px}.company-message-link{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 16px;border:1px solid #2563d9;border-radius:8px;background:#2563d9;color:#fff;text-decoration:none;width:fit-content;font-weight:600}.company-ticket-list{display:grid;gap:0}.company-ticket-list a{display:grid;gap:6px;padding:16px 0;border-bottom:1px solid #e2e8f0;min-height:44px;text-decoration:none;color:#174b9a}.company-ticket-list a:last-child{border:0}.company-ticket-list span,.company-ticket-list time{font-size:12px;color:#647080}.companies-empty p{line-height:1.6;color:#647080}.companies-page :is(a,button,input):focus-visible,.company-workspace-sections a:focus-visible{outline:2px solid #2563d9;outline-offset:3px}@media(min-width:1025px){.company-table{overflow:auto}.company-table table{min-width:900px}}@media(max-width:600px){.companies-search input{flex-basis:100%;max-width:none}.company-message-link{width:100%}.company-table table{min-width:0}.company-table td{overflow-wrap:anywhere}}
+.company-workspace-sections{display:grid;gap:20px}.company-message-link{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 16px;border:1px solid #2563d9;border-radius:8px;background:#2563d9;color:#fff;text-decoration:none;width:fit-content;font-weight:600}.company-ticket-list{display:grid;gap:0}.company-ticket-list a{display:grid;gap:6px;padding:16px 0;border-bottom:1px solid #e2e8f0;min-height:44px;text-decoration:none;color:#174b9a}.company-ticket-list a:last-child{border:0}.company-ticket-list span,.company-ticket-list time{font-size:12px;color:var(--ink-soft)}.company-workspace-sections a:focus-visible{outline:2px solid #2563d9;outline-offset:3px}@media(max-width:600px){.company-message-link{width:100%}}
 
-.message-company-context{display:grid;gap:8px;padding:12px 16px;background:#eef4fc;border:1px solid #dce7f7;border-radius:8px}.message-company-context span{font-size:12px;color:#52647a}
+.company-state{display:inline-block;width:fit-content;padding:3px 9px;border-radius:6px;background:#e6edf6;color:#33485f;font-size:13px;line-height:18px;font-weight:600}
+.company-state.is-paying{background:#dff3e8;color:#115a39}.company-state.is-trial{background:#dbe7f9;color:#174a94}.company-state.is-attention{background:#fde9e3;color:#8f240e}
+.users-cards .company-state{grid-column:1/-1}
+.person-avatar.is-square{border-radius:9px}
+.seats{display:grid;gap:5px;width:fit-content;font-variant-numeric:tabular-nums}
+.seats i{display:block;width:84px;height:5px;border-radius:3px;background:#dce6f2;overflow:hidden}.seats b{display:block;height:100%;background:var(--brand)}.seats b.is-full{background:#b45309}
+.person-panel .seats{justify-items:end}
+.panel-link.is-quiet{border:1px solid var(--control-edge);background:#fff;color:var(--navy)}.panel-link.is-quiet:hover{background:var(--page)}
+@media(max-width:640px){
+  .users-table:is(.company-rows,.billing-rows) tbody tr{grid-template-columns:minmax(0,1fr) auto;gap:4px 10px}
+  .users-table:is(.company-rows,.billing-rows) td:first-child{grid-column:1;grid-row:1}
+  .users-table:is(.company-rows,.billing-rows) .person-email{display:block}
+  .users-table:is(.company-rows,.billing-rows) .person-avatar{margin-bottom:0}
+  .users-table:is(.company-rows,.billing-rows) td:is([data-label=Status],[data-label="Last active"],[data-label=Date]){grid-column:2;text-align:right;justify-self:end}
+  .users-table:is(.company-rows,.billing-rows) td:is([data-label=Seats],[data-label=Amount]){grid-column:1;margin-left:48px}
+  .users-table.company-rows td[data-label=Seats]::after{content:' seats';color:inherit}.users-table.company-rows .seats{display:inline}.users-table.company-rows .seats i{display:none}
+  .users-table.company-rows td[data-label=Tickets]{grid-column:1/-1;margin-left:48px}.users-table.company-rows td[data-label=Tickets]:not(:has(strong)){display:none}
+  .users-table.billing-rows td[data-label=Status]{grid-row:1}
+  .users-table .company-state{font-size:12px}
+}

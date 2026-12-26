@@ -1,6 +1,7 @@
 .marketing {
-  max-width: 1120px;
-  margin: auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
 }
 .marketing-heading,
 .marketing-row {
@@ -10,25 +11,11 @@
   gap: 16px;
   flex-wrap: wrap;
 }
-.marketing-actions,
-.marketing-tabs {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-.marketing-tabs {
-  margin: 24px 0;
-}
-.marketing-tabs button[aria-pressed="true"] {
-  background: #eaf2fe;
-  color: #174e9f;
-  border-color: #2f80ed;
-}
+
 .marketing-form {
   display: grid;
   gap: 20px;
-  margin: 20px 0;
-  padding: 24px;
+  padding: 20px;
 }
 .marketing-form label,
 .marketing > label {
@@ -57,8 +44,7 @@
   align-items: end;
 }
 .marketing-row {
-  margin: 12px 0;
-  padding: 20px;
+  padding: 16px 20px;
 }
 .marketing-row p {
   overflow-wrap: anywhere;
@@ -79,7 +65,7 @@
 }
 .marketing button {
   width: auto;
-  min-height: 36px;
+  min-height: 40px;
 }
 .marketing button:hover {
   filter: brightness(0.96);
@@ -112,7 +98,7 @@
 
 .marketing-footer {
   justify-content: flex-end;
-  margin-top: 24px;
+  padding-top: 4px;
 }
 .marketing .marketing-publish {
   background: #2563d9;
@@ -133,7 +119,7 @@
 .marketing-live-check .marketing-heading p{margin:6px 0 0}
 .marketing-live-results{border-top:1px solid #d8e3ee;padding-top:12px;display:grid;gap:12px}
 .marketing-live-summary{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;font-size:13px}
-.marketing-live-summary span{color:#526579}
+.marketing-live-summary span{color:var(--ink-soft)}
 .marketing-live-list{display:grid;gap:8px;max-height:420px;overflow:auto}
 .marketing-live-list details{border:1px solid #d8e3ee;border-radius:9px;padding:0;overflow:hidden}
 .marketing-live-list summary{display:flex;gap:8px;align-items:center;padding:11px 14px;cursor:pointer;font-size:13px}
@@ -146,13 +132,16 @@
 .marketing-live-list code{display:block;padding:8px;max-height:125px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.5 ui-monospace,monospace;background:#f5f7fa;border-radius:7px}
 
 /* Shared public page selection: one context for settings and verification. */
-.marketing-page-picker{display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,370px);gap:12px 24px;align-items:center;padding:20px 24px;margin-bottom:24px}
-.marketing-page-picker-intro h2{margin:0 0 6px;font-size:17px;line-height:1.3}
-.marketing-page-picker-intro p{margin:0;font-size:13px;line-height:1.5}
 .marketing-page-picker-fields{display:flex;align-items:end;gap:12px;flex-wrap:wrap}
 .marketing-page-picker-fields label{display:grid;gap:6px;flex:1 1 170px;min-width:0;font-size:13px;font-weight:600}
 .marketing-page-picker-fields select,.marketing-page-picker-fields input{min-height:44px;border-radius:9px}
-.marketing-page-current{grid-column:1/-1;margin:0;color:#526579;font-size:12px;overflow-wrap:anywhere}
-.marketing-page-current strong{color:#15253b}
+
 .marketing-page-warning{grid-column:1/-1;margin:0;color:#b45309;font-size:12px}
-@media(max-width:760px){.marketing-page-picker{grid-template-columns:minmax(0,1fr);padding:16px}}
+
+.marketing .page-heading{margin-bottom:0}.marketing-page-picker{max-width:520px}
+.marketing-tabs{display:flex;overflow-x:auto;scrollbar-width:none}
+.marketing p{margin:0}.marketing-row h3{font-size:15px;line-height:22px}.marketing-row p{color:var(--ink-soft)}
+.marketing-form .marketing-row{padding:14px 0 0;border-top:1px solid var(--rule)}
+.marketing-form label{font-weight:500}.marketing-form :is(input,textarea,select){font-weight:400}
+.marketing-actions{display:flex;flex-wrap:wrap;gap:8px}
+.marketing :is(input,select):not([type=checkbox]){min-height:44px;padding:0 12px;font:inherit;font-weight:400;color:var(--navy)}

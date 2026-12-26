@@ -2,7 +2,6 @@ import {useEffect,useMemo,useState} from 'react'
 import {Link} from 'react-router-dom'
 import {supabase} from './api'
 import {buildCostRegister,summarizeCostRegister,type ExpenseRecord,type PayrollRecord} from './finance-register'
-import './operating-cost-snapshot.css'
 
 type FinanceCostData={
  month:string
@@ -30,19 +29,11 @@ export function OperatingCostSnapshot({month}:{month:string}){
   const entries=buildCostRegister(data.expenses,data.salary_payments,{usd_to_gbp:data.ai.usd_to_gbp,ngn_to_gbp:data.ai.ngn_to_gbp})
   return summarizeCostRegister(entries)
  },[data])
- return <section className="card cost-source-panel" aria-label="Operating costs recorded in Company finances">
-  <div className="cost-source-heading">
-   <div><h2>Recorded operating costs</h2><p>Expenses and payroll from Company finances · {month.slice(0,7)}</p></div>
-   <Link to="/billing?tab=company-finances&finance=register">Open cost register</Link>
-  </div>
-  {loading?<p role="status" className="cost-source-note">Loading recorded costs…</p>:error?<p role="alert" className="cost-source-note">{error} <Link to="/billing?tab=company-finances">View Company finances</Link></p>:summary&&<>
-   <div className="cost-source-stats">
-    <div><span>Recorded items</span><strong>{summary.count}</strong></div>
-    <div><span>Marked paid (GBP equivalent)</span><strong>{summary.missingFx?'Partial · ':''}{gbp(summary.paidGbpMinor)}</strong></div>
-    <div><span>Outstanding items</span><strong>{summary.pendingCount}</strong></div>
-   </div>
-   {summary.missingFx>0&&<p className="cost-source-warning">{summary.missingFx} items lack a GBP conversion. The amount above excludes those items and is not a complete spending total.</p>}
-   <p className="cost-source-note">These are recorded operating costs—not reconciled bank payments, Stripe revenue, or the separate manual cash-spending input. They are not added together automatically.</p>
+ return <section className="panel" aria-label="Costs recorded in Company finances">
+  <div className="panel-head"><h2>Recorded costs for {new Intl.DateTimeFormat('en-GB',{month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(month))}</h2><Link to="/billing?tab=company-finances&finance=register">Open cost register</Link></div>
+  {loading?<p role="status" className="panel-note">Loading recorded costs…</p>:error?<p role="alert" className="panel-note">{error} <Link to="/billing?tab=company-finances">View Company finances</Link></p>:summary&&<>
+   <dl className="figure-list"><div><dt>Marked paid</dt><dd>{gbp(summary.paidGbpMinor)}</dd></div><div><dt>Records</dt><dd>{summary.count}</dd></div><div><dt>Still to pay</dt><dd>{summary.pendingCount}</dd></div></dl>
+   {summary.missingFx>0&&<p className="panel-note">{summary.missingFx} {summary.missingFx===1?'record has':'records have'} no exchange rate and {summary.missingFx===1?'is':'are'} not included in the amount.</p>}
   </>}
  </section>
 }

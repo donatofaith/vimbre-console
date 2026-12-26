@@ -3,6 +3,7 @@ import {supabase,message} from './api'
 import {BlogImageFields,BlogImagePreview,blogImageUrl,type BlogImage} from './BlogImageFields'
 import {BlogParagraphEditor,formattedParagraph} from './BlogParagraphEditor'
 import {richDocument} from './blog-rich'
+import {ConfirmDialog,ContentList,ContentStatus,Pager} from './ContentList'
 import './website-content.css'
 import './pages-manager.css'
 
@@ -53,17 +54,17 @@ export function PagesManager(){
  },[search,page,refresh])
  const close=()=>{setSelected(undefined);setRefresh(x=>x+1)}
  return <section className="website-admin">
-  <div className="page-heading"><div><h1 id="page-title" tabIndex={-1}>Pages</h1><p className="muted">Create and publish website pages without changing the application code.</p></div>
+  <div className="page-heading"><div><h1 id="page-title" tabIndex={-1}>Pages</h1><p>Pages on vimbre.com that you can write and publish yourself</p></div>
    {selected===undefined&&<button type="button" className="primary" onClick={()=>setSelected(null)}>New page</button>}
   </div>
   {selected!==undefined?<PageEditor key={selected?.id??'new'} entry={selected} pages={rows} close={close}/>:
   <>
-   <label className="website-search">Find a page<input type="search" value={search} placeholder="Search published pages and drafts" onChange={e=>{setPage(0);setSearch(e.target.value)}}/></label>
    {error&&<p role="alert" className="error">{error}</p>}
-   {loading?<p role="status">Loading pages…</p>:rows.length?<div className="website-list">
-    {rows.slice(0,20).map(row=><article className="card" key={row.id}><div><span className="website-state">{row.status==='published'?'Published':row.status==='archived'?'Archived':'Draft'}</span><h2>{row.title}</h2><p className="muted">vimbre.com/{row.slug}</p>{row.has_changes&&<p className="muted">Unpublished edits</p>}</div><button type="button" className="secondary" onClick={()=>void pageRequest('get',row.id).then(setSelected).catch(e=>setError((e as Error).message))}>Edit page</button></article>)}
-   </div>:<p>No pages found. Create one to get started.</p>}
-   <div className="pagination"><button type="button" className="secondary" disabled={!page} onClick={()=>setPage(x=>x-1)}>Previous</button><span>Page {page+1}</span><button type="button" className="secondary" disabled={rows.length<=20} onClick={()=>setPage(x=>x+1)}>Next</button></div>
+   <div className="users-list" aria-busy={loading}>
+    <div className="users-tools"><label className="sr-only" htmlFor="page-search">Find a page</label><input id="page-search" type="search" value={search} placeholder="Find a page" onChange={e=>{setPage(0);setSearch(e.target.value)}}/></div>
+    {loading&&!rows.length?<p className="users-message" role="status">Loading pages…</p>:rows.length?<ContentList heading="Page" action="Edit page" rows={rows.slice(0,20).map(row=>({id:row.id,title:row.title,detail:'vimbre.com/'+row.slug,status:row.status,note:row.has_changes?'Has unpublished edits':undefined}))} onOpen={id=>void pageRequest('get',id).then(setSelected).catch(e=>setError((e as Error).message))}/>:<div className="users-message"><h2>{search?'No matching pages':'No pages yet'}</h2><p>{search?'Try another title.':'Choose New page to write the first one.'}</p></div>}
+    <Pager page={page} more={rows.length>20} onPage={setPage}/>
+   </div>
   </>}
  </section>
 }
@@ -91,32 +92,25 @@ function PageEditor({entry,pages,close}:{entry:RecordPage|null;pages:PageSummary
    setRecord(response);setDraft(response.draft);setSaved(JSON.stringify(response.draft))
    setNotice(operation==='save'?'Page draft saved.':operation==='publish'?'Page published and available at https://vimbre.com/'+response.slug:operation==='unpublish'?'Page removed from the public website.':'Page archived.')
    setConfirm(null)
-  }catch(e){setError((e as Error).message)}finally{pending.current=false;setBusy(false)}
+  }catch(e){setConfirm(null);setError((e as Error).message)}finally{pending.current=false;setBusy(false)}
  }
  return <>
-  <div className="website-editor-toolbar"><button type="button" className="secondary" disabled={disabled} onClick={()=>{if(!dirty||window.confirm('Discard changes?'))close()}}>Back to pages</button><span className="website-state">{record?.status==='published'?'Published':record?.status==='archived'?'Archived':'Draft'}{dirty?' · Unsaved changes':''}</span>
+  <div className="website-editor-toolbar"><button type="button" className="secondary" disabled={disabled} onClick={()=>{if(!dirty||window.confirm('Discard changes?'))close()}}>Back to pages</button><ContentStatus status={record?.status??'draft'}/>{dirty&&<span className="content-note">Unsaved changes</span>}
   {record?.published&&<a target="_blank" rel="noopener noreferrer" href={'https://vimbre.com/'+record.slug}>Open published page</a>}</div>
-  <form className="card website-editor" onSubmit={e=>{e.preventDefault();void action('save')}}>
-   <div className="cms-editor-intro"><h2>Page details</h2><p className="muted">The page URL can no longer be changed after the first publication.</p></div>
+  <form className="website-editor has-side" onSubmit={e=>{e.preventDefault();void action('save')}}>
+   <div className="editor-main card">
    <label>Page title<input required maxLength={180} value={draft.title} onChange={e=>edit({title:e.target.value,...(!record&&(!draft.slug||draft.slug===slugify(draft.title))?{slug:slugify(e.target.value)}:{})})}/></label>
-   <label>Web address <span className="muted">https://vimbre.com/</span><input required maxLength={100} pattern="[a-z0-9]+(-[a-z0-9]+)*" disabled={locked} value={draft.slug} onChange={e=>edit({slug:e.target.value})}/></label>
-   <label>Page description <span className="muted">Appears beneath the title. Optional for FAQ-only pages.</span><textarea required={!draft.faq?.length} rows={3} minLength={draft.faq?.length&&!draft.description?0:20} maxLength={500} value={draft.description} onChange={e=>edit({description:e.target.value})}/></label>
+   <label>Web address <span className="muted">vimbre.com/ {locked?'(fixed once published)':''}</span><input required maxLength={100} pattern="[a-z0-9]+(-[a-z0-9]+)*" disabled={locked} value={draft.slug} onChange={e=>edit({slug:e.target.value})}/></label>
+   <label>Page description <span className="muted">Shown under the title</span><textarea required={!draft.faq?.length} rows={3} minLength={draft.faq?.length&&!draft.description?0:20} maxLength={500} value={draft.description} onChange={e=>edit({description:e.target.value})}/></label>
    <BlogImageFields label="Featured image" image={draft.featuredImage} disabled={disabled} onUploading={setUploading} onChange={featuredImage=>edit({featuredImage})}/>
-   <section className="website-sections"><h2>Page content</h2><p className="muted">For an FAQ-only page, remove the empty content section or leave it blank and add questions below.</p>{draft.sections.map((section,i)=><fieldset key={i} disabled={disabled}><legend>Section {i+1}</legend>
+   <section className="website-sections"><h2>Page content</h2>{draft.sections.map((section,i)=><fieldset key={i} disabled={disabled}><legend>Section {i+1}</legend>
     <label>Heading<input required={!draft.faq?.length||hasContent(section)} maxLength={200} value={section.heading} onChange={e=>changeSection(i,{heading:e.target.value})}/></label>
     <BlogParagraphEditor paragraphs={section.paragraphs} disabled={disabled} onChange={paragraphs=>changeSection(i,{paragraphs})}/>
     <BlogImageFields label={'Section '+(i+1)+' image'} image={section.image} disabled={disabled} onUploading={setUploading} onChange={image=>changeSection(i,{image})}/>
     <div className="cms-section-tools"><button type="button" className="secondary" disabled={i===0} onClick={()=>moveSection(i,-1)}>Move up</button><button type="button" className="secondary" disabled={i===draft.sections.length-1} onClick={()=>moveSection(i,1)}>Move down</button><button type="button" className="secondary" onClick={()=>edit({sections:draft.sections.filter((_,n)=>i!==n)})}>Remove section</button></div>
    </fieldset>)}<button type="button" className="secondary" disabled={disabled||draft.sections.length>=30} onClick={()=>edit({sections:[...draft.sections,{heading:'',paragraphs:['']}]})}>Add section</button></section>
-   <details className="cms-settings" open><summary>SEO and page metadata</summary><div className="cms-settings-fields">
-    <label>SEO title<input maxLength={180} placeholder={draft.title?draft.title+' | Vimbre':'Page title | Vimbre'} value={draft.seoTitle} onChange={e=>edit({seoTitle:e.target.value})}/></label>
-    <label>Meta description<textarea rows={3} maxLength={500} placeholder="Defaults to the page description" value={draft.metaDescription} onChange={e=>edit({metaDescription:e.target.value})}/></label>
-    <label>Canonical URL (optional)<input type="url" placeholder={'https://vimbre.com/'+(draft.slug||'page-slug')} value={draft.canonical} onChange={e=>edit({canonical:e.target.value})}/></label>
-    <label>Search-engine instructions<select value={draft.robots} onChange={e=>edit({robots:e.target.value})}><option value="index,follow">Index and follow links</option><option value="noindex,follow">Noindex, follow links</option><option value="index,nofollow">Index, nofollow links</option><option value="noindex,nofollow">Noindex, nofollow links</option></select></label>
-    <p className="muted">The featured image and alt text are also used for the page’s social preview.</p>
-   </div></details>
-   <details className="cms-settings" open><summary>FAQ schema</summary><div className="cms-settings-fields">
-    <p className="muted">Optional. Questions and answers appear on the published page and generate FAQPage structured data automatically. Add only questions relevant to this page.</p>
+   <details className="cms-settings" open><summary>Questions and answers</summary><div className="cms-settings-fields">
+    <p className="muted">Optional. Shown at the bottom of the page and to search engines.</p>
     {(draft.faq??[]).map((item,i)=><fieldset key={i} disabled={disabled}><legend>FAQ {i+1}</legend>
      <label>Question<input required maxLength={200} value={item.question} onChange={e=>edit({faq:(draft.faq??[]).map((q,n)=>n===i?{...q,question:e.target.value}:q)})}/></label>
      <label>Answer<textarea required rows={3} maxLength={2000} value={item.answer} onChange={e=>edit({faq:(draft.faq??[]).map((q,n)=>n===i?{...q,answer:e.target.value}:q)})}/></label>
@@ -124,24 +118,36 @@ function PageEditor({entry,pages,close}:{entry:RecordPage|null;pages:PageSummary
     </fieldset>)}
     <button type="button" className="secondary" disabled={disabled||(draft.faq??[]).length>=30} onClick={()=>edit({faq:[...(draft.faq??[]),{question:'',answer:''}]})}>Add question</button>
    </div></details>
-   <details className="cms-settings" open><summary>Navigation and sitemap</summary><div className="cms-settings-fields">
+   </div>
+   <aside className="editor-side">
+   <details className="cms-settings card" open><summary>Menu and visibility</summary><div className="cms-settings-fields">
     <label>Menu placement<select value={draft.menuPlacement??'standalone'} onChange={e=>{const menuPlacement=e.target.value as MenuPlacement;edit({menuPlacement,parentMenu:menuPlacement==='child'?draft.parentMenu:'',showHeader:menuPlacement!=='standalone'})}}><option value="standalone">Standalone page</option><option value="parent">Parent menu item</option><option value="child">Child page</option></select></label>
     {draft.menuPlacement==='child'&&<label>Parent menu<select required value={draft.parentMenu} onChange={e=>edit({parentMenu:e.target.value})}><option value="">Choose a parent</option><option value="templates">Templates</option>{pages.filter(page=>page.id!==record?.id).map(page=><option key={page.id} value={page.slug}>{page.title}</option>)}</select></label>}
     <label>Navigation label<input maxLength={45} placeholder={draft.title||'Page title'} value={draft.navigationLabel} onChange={e=>edit({navigationLabel:e.target.value})}/></label>
-    <p className="muted">Parent items appear in the header. Child pages appear inside their selected dropdown. Standalone pages stay out of the header.</p>
-    <label className="cms-toggle"><input type="checkbox" checked={draft.showFooter} onChange={e=>edit({showFooter:e.target.checked})}/>Show in footer navigation</label>
-    <label className="cms-toggle"><input type="checkbox" checked={draft.includeInSitemap} onChange={e=>edit({includeInSitemap:e.target.checked})}/>Include in XML sitemap</label>
-    <p className="muted">Published indexable pages appear automatically in llms.txt. Noindex excludes the page from the sitemap and automatic llms.txt entries.</p>
+    <p className="muted">A parent item sits in the website header. A child page sits inside its parent’s menu. A standalone page is not in the header.</p>
+    <label className="cms-toggle"><input type="checkbox" checked={draft.showFooter} onChange={e=>edit({showFooter:e.target.checked})}/>Show in the footer</label>
+    <label className="cms-toggle"><input type="checkbox" checked={draft.includeInSitemap} onChange={e=>edit({includeInSitemap:e.target.checked})}/>Include in the sitemap</label>
+    
    </div></details>
+   <details className="cms-settings card"><summary>Search and sharing</summary><div className="cms-settings-fields">
+    <label>SEO title<input maxLength={180} placeholder={draft.title?draft.title+' | Vimbre':'Page title | Vimbre'} value={draft.seoTitle} onChange={e=>edit({seoTitle:e.target.value})}/></label>
+    <label>Meta description<textarea rows={3} maxLength={500} placeholder="Defaults to the page description" value={draft.metaDescription} onChange={e=>edit({metaDescription:e.target.value})}/></label>
+    <label>Canonical URL (optional)<input type="url" placeholder={'https://vimbre.com/'+(draft.slug||'page-slug')} value={draft.canonical} onChange={e=>edit({canonical:e.target.value})}/></label>
+    <label>Search engines<select value={draft.robots} onChange={e=>edit({robots:e.target.value})}><option value="index,follow">Show page, follow links</option><option value="noindex,follow">Hide page, follow links</option><option value="index,nofollow">Show page, ignore links</option><option value="noindex,nofollow">Hide page, ignore links</option></select></label>
+    <p className="muted">The featured image is also used when the page is shared.</p>
+   </div></details>
+   </aside>
+   <div className="editor-foot card">
    {error&&<p className="error" role="alert">{error}</p>}{notice&&<p className="staff-notice" role="status">{notice}</p>}
-   <div className="website-editor-actions"><button type="submit" className="primary" disabled={disabled}>{busy?'Saving…':'Save draft'}</button><button type="button" className="secondary" disabled={disabled} onClick={()=>setPreview(true)}>Preview page</button>
+   <div className="website-editor-actions"><button type="submit" className="secondary" disabled={disabled}>{busy?'Saving…':'Save draft'}</button><button type="button" className="secondary" disabled={disabled} onClick={()=>setPreview(true)}>Preview page</button>
     <button type="button" className="primary" disabled={disabled||dirty||!record} onClick={()=>void action('publish')}>{record?.published?'Publish update':'Publish page'}</button>
     {record?.published&&<button type="button" className="secondary" disabled={disabled||dirty} onClick={()=>setConfirm('unpublish')}>Unpublish</button>}
     {record&&record.status!=='archived'&&<button type="button" className="secondary" disabled={disabled||dirty} onClick={()=>setConfirm('archive')}>Archive</button>}
    </div>
    {dirty&&<p className="muted">Save your draft before publishing.</p>}
-   {confirm&&<div className="website-confirm"><p>{confirm==='unpublish'?'This page will disappear from the public website, menus and sitemap.':'Archive this page and remove it from the public website?'}</p><button type="button" className="primary" onClick={()=>void action(confirm)}>Confirm</button><button type="button" className="secondary" onClick={()=>setConfirm(null)}>Cancel</button></div>}
+   </div>
   </form>
+  {confirm&&<ConfirmDialog title={confirm==='unpublish'?'Unpublish this page?':'Archive this page?'} confirm={confirm==='unpublish'?'Unpublish':'Archive'} busy={busy} onConfirm={()=>void action(confirm)} onCancel={()=>setConfirm(null)}>{confirm==='unpublish'?'It will disappear from the website, menus and sitemap. Your draft stays here.':'It will be archived and removed from the website.'}</ConfirmDialog>}
   <dialog className="website-preview cms-preview" ref={dialog} aria-label="Page preview" onCancel={e=>{e.preventDefault();setPreview(false)}}><button type="button" className="secondary" onClick={()=>setPreview(false)}>Close preview</button><article><h1>{draft.title||'Untitled page'}</h1><p className="muted">{draft.description}</p><BlogImagePreview image={draft.featuredImage}/>{activeSections(draft).map((s,i)=><section key={i}><h2>{s.heading}</h2>{s.paragraphs.map((p,n)=><div key={n} className="blog-rich-preview-paragraph">{formattedParagraph(p)}</div>)}<BlogImagePreview image={s.image}/></section>)}{Boolean(draft.faq?.length)&&<section><h2>Frequently asked questions</h2>{draft.faq?.map((q,i)=><div key={i}><h3>{q.question}</h3><p>{q.answer}</p></div>)}</section>}</article></dialog>
  </>
 }

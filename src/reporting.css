@@ -1,33 +1,8 @@
-.report-page{display:grid;gap:20px;min-width:0}.report-page .page-heading{margin-bottom:0}.report-note{padding:14px 18px;border:1px solid #d5e3f5;background:#eff6ff;border-radius:10px;color:#234c79;margin:0}.report-page td small{display:block;color:#526579;margin-top:5px}.report-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;max-width:900px}.report-form label,.report-form .field{display:grid;gap:8px;min-width:0}.report-form input,.report-form select{width:100%;min-height:44px;border:1px solid #bccbd9;border-radius:8px;padding:10px;font:inherit;background:#fff;color:#102a43;min-width:0}.report-form p,.report-form .report-check{grid-column:1/-1}.report-form .report-check{display:flex;align-items:center;gap:12px}.report-form .report-check input{width:22px;min-height:22px;height:22px}.report-form button{justify-self:start;align-self:end}.report-chart{margin:20px 0 0}.report-chart svg{width:100%;height:auto;max-height:300px;display:block}.report-chart text{font-size:12px;fill:#526579}.report-chart figcaption{font-size:13px;color:#526579;margin-top:12px}.report-page .metric{font-size:25px;overflow-wrap:anywhere}.report-page .card p{line-height:1.6}.report-page details p{margin:16px 0 0}.attention-list{list-style:none;padding:0;margin:0}.attention-list li{padding:14px 0;border-bottom:1px solid #e2e8f0}.attention-list p{margin:6px 0 0;color:#526579}@media(max-width:640px){.report-form{grid-template-columns:1fr}.report-form button{width:100%}.report-page .metric{font-size:24px}.report-page .table-wrap td{overflow-wrap:anywhere}}
+.report-page{display:grid;gap:20px;min-width:0}.report-page .page-heading{margin-bottom:0}.report-note{padding:14px 18px;border:1px solid #d5e3f5;background:#eff6ff;border-radius:10px;color:#234c79;margin:0}.report-page td small{display:block;color:var(--ink-soft);margin-top:5px}.report-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;max-width:900px}.report-form label,.report-form .field{display:grid;gap:8px;min-width:0}.report-form input,.report-form select{width:100%;min-height:44px;border:1px solid #bccbd9;border-radius:8px;padding:10px;font:inherit;background:#fff;color:#102a43;min-width:0}.report-form p,.report-form .report-check{grid-column:1/-1}.report-form .report-check{display:flex;align-items:center;gap:12px}.report-form .report-check input{width:22px;min-height:22px;height:22px}.report-form button{justify-self:start;align-self:end}.report-chart{margin:0}.report-chart svg{display:block;width:100%;height:200px;margin:6px 0;overflow:visible}.chart-scale{display:flex;justify-content:space-between;gap:12px;font-size:13px;color:var(--ink-soft);font-variant-numeric:tabular-nums}.report-chart svg *{vector-effect:non-scaling-stroke}.chart-grid{stroke:var(--rule);stroke-width:1}.chart-area{fill:#2563d914;stroke:none}.chart-line{fill:none;stroke:var(--brand);stroke-width:2.500}.chart-empty{margin:0;color:var(--ink-soft)}.report-page .metric{font-size:25px;overflow-wrap:anywhere}.report-page .card p{line-height:1.6}.report-page details p{margin:16px 0 0}.attention-list{list-style:none;padding:0;margin:0}.attention-list li{padding:14px 0;border-bottom:1px solid #e2e8f0}.attention-list p{margin:6px 0 0;color:var(--ink-soft)}@media(max-width:640px){.report-form{grid-template-columns:1fr}.report-form button{width:100%}.report-page .metric{font-size:24px}.report-page .table-wrap td{overflow-wrap:anywhere}}
 .sidebar nav{flex:1;min-height:0;overflow-y:auto;align-content:start;grid-auto-rows:min-content;margin-top:24px;margin-bottom:20px;scrollbar-width:thin}.sidebar .brand,.sidebar-bottom{flex-shrink:0}
 
-
 /* Financial reporting workspaces — compact status and clear content hierarchy */
-.finance-report-intro,.health-report-intro{margin:-4px 0 0;color:#53667b;font-size:14px;line-height:1.6}
-.finance-status-strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
-.finance-status-strip>div{background:#fff;border:1px solid #e0e7ef;border-radius:12px;display:grid;gap:5px;padding:14px 18px;min-width:0}
-.finance-status-strip span{font-size:12px;color:#607186}
-.finance-status-strip strong{font-size:14px;color:#162d46;overflow-wrap:anywhere}
-.finance-report-tabs{display:flex;gap:5px;overflow-x:auto;border-bottom:1px solid #dce6ef;padding:0 0 5px;scrollbar-width:thin}
-.finance-report-tabs button{flex:none;background:transparent;color:#526579;font-weight:550;white-space:nowrap;border-radius:8px;min-height:40px}
-.finance-report-tabs button.active{background:#eaf2ff;color:#184ca1}
-.finance-inline-note{border:1px solid #d6e5f3;border-left:3px solid #3a78be;background:#f6faff;border-radius:10px;padding:14px 18px;color:#304a65;font-size:13px;line-height:1.65;margin:0}
-.finance-inline-note strong{color:#163753}
-.finance-report-metrics{max-width:none;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
-.finance-report-metrics .card{padding:18px;min-width:0;box-shadow:none}
-.finance-report-metrics .card h2{font-size:12px;line-height:1.5}
-.finance-report-metrics .metric{font-size:22px;margin:12px 0 0;line-height:1.3}
-.finance-report-panel{min-width:0}
-.finance-panel-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
-.finance-panel-heading p{margin:4px 0 0;color:#526579;font-size:13px}
-.finance-panel-heading a{font-size:13px;white-space:nowrap}
-.finance-links-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.finance-navigation-card{display:grid;gap:7px;align-content:center;text-align:left;background:#fff;border:1px solid #dee7ef;border-radius:12px;padding:18px;color:#102a43;text-decoration:none;min-width:0;font-size:14px}
-.finance-navigation-card:hover{background:#f6faff}
-.finance-navigation-card strong{color:#174b9a;font-size:14px}
-.finance-navigation-card span{font-size:12px;color:#5a6c80;line-height:1.5}
-.finance-costs-input{min-width:0}.finance-costs-input>summary{font-weight:650;cursor:pointer}
-.finance-costs-input .report-form{margin-top:14px}
+
 .finance-source-list{display:grid;gap:0;margin:10px 0}
 .finance-source-list>div{display:grid;grid-template-columns:minmax(140px,1fr) minmax(0,2fr);gap:14px;border-bottom:1px solid #e5ebf2;padding:13px 0}
 .finance-source-list dt{font-size:13px;color:#56687c}
@@ -59,53 +34,34 @@
 .health-company-facts div{border-bottom:1px solid #edf1f6;padding:12px 0;min-width:0}
 .health-company-facts dt{font-size:11px;color:#607187}
 .health-company-facts dd{margin:4px 0 0;font-weight:560;font-size:13px;color:#18324c;overflow-wrap:anywhere}
-@media(max-width:1100px){.finance-report-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
 @media(max-width:760px){
  .health-mobile-list{display:grid;gap:10px}
  .health-table-scroll{display:none}
  .health-company-workspace{padding:16px}
  .health-workspace-heading small{display:none}
  .health-company-facts{grid-template-columns:repeat(2,minmax(0,1fr))}
- .finance-status-strip{grid-template-columns:repeat(2,minmax(0,1fr))}
- .finance-status-strip>div:last-child{grid-column:1/-1}
- .finance-links-grid{grid-template-columns:1fr}
+
 }
 @media(max-width:420px){
  .health-company-facts{grid-template-columns:1fr}
- .finance-report-metrics{gap:9px}
- .finance-report-metrics .card{padding:14px}
- .finance-report-metrics .metric{font-size:18px}
- .finance-status-strip{gap:9px}
- .finance-status-strip>div{padding:12px}
- .finance-source-list>div{grid-template-columns:1fr;gap:4px}
- .finance-panel-heading{flex-direction:column}
-}
 
+ .finance-source-list>div{grid-template-columns:1fr;gap:4px}
+
+}
 
 /* Financial empty-state hierarchy: one availability explanation, not an empty-state in every metric. */
-.finance-summary-bar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:13px 18px;background:#fff;border:1px solid #e0e7ef;border-radius:12px;min-width:0}
-.finance-summary-main{display:flex;align-items:center;gap:11px;min-width:0}
-.finance-summary-main>span:last-child{display:grid;gap:2px;min-width:0}
-.finance-summary-main strong{font-size:13px;line-height:1.45;font-weight:660;color:#18344e}
-.finance-summary-main small{color:#64748b;font-size:11px}
-.finance-summary-indicator{width:9px;height:9px;flex:0 0 9px;border-radius:50%;background:#8aa3bd}
-.finance-summary-bar button{flex:none;min-height:36px;padding:6px 10px;background:#f2f6fc;color:#24558a;font-size:12px;border:1px solid #e0e9f4}
-.finance-availability-note{margin:0;color:#52677d;font-size:12px;line-height:1.6;padding:0 2px}
-.finance-report-metrics .metric[aria-label="Not yet available"]{font-size:27px;font-weight:520;color:#8a9caf;letter-spacing:0}
+
 @media(max-width:760px){
  .finance-money-report{gap:14px}
- .finance-report-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:0;border:0;overflow:visible}
- .finance-report-tabs button{width:100%;white-space:normal;min-height:42px;font-size:13px;line-height:1.35;padding:9px 10px;border:1px solid #e0e8f0;border-radius:9px;background:#fff}
- .finance-report-tabs button.active{background:#eaf2ff;border-color:#bdd4f4;color:#184ca1}
- .finance-report-metrics .card{min-height:118px}
- .finance-report-metrics .metric{font-size:20px;margin-top:8px}
- .finance-report-metrics .metric[aria-label="Not yet available"]{font-size:25px}
- .finance-availability-note{padding:0}
+
 }
-@media(max-width:420px){
- .finance-summary-bar{padding:11px 12px;gap:7px}
- .finance-summary-bar button{padding:6px 8px;font-size:11px}
- .finance-summary-main strong{font-size:12px}
- .finance-summary-main small{font-size:10px}
- .finance-report-metrics .card{min-height:100px}
-}
+
+.report-hint{margin:0;color:var(--ink-soft)}
+.finance-inputs{display:grid;gap:4px;width:100%}.finance-inputs>p{margin:0 0 14px;color:var(--ink-soft)}
+.finance-source-list{margin:0;padding:0 20px 8px}.finance-source-list>div{padding:12px 0;border-top:1px solid var(--rule);border-bottom:0}
+.finance-source-list :is(dt,dd){font-size:14px}.finance-source-list dt{color:var(--ink-soft)}.finance-source-list dd{color:var(--navy)}
+@media(max-width:760px){.finance-source-list{padding:0 14px 6px}}
+.finance-report-tabs{display:flex;overflow-x:auto;scrollbar-width:none}.finance-report-tabs button{white-space:nowrap}
+.health-report-intro{margin:0;color:var(--ink-soft)}
+.report-page .card .table-wrap{padding:0}
